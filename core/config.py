@@ -24,6 +24,7 @@ BULK = {
     "metrics",
 }
 TIERS = {"gemini": 1, "gpt-6.3-astra": 1, "deepseek": 2, "minimax_m": 2}
+DEFAULT_VC_MODEL = "qwen-audio-3.1-tts-plus"
 
 
 class Provider(Contract):
@@ -109,10 +110,12 @@ class PlatformProfile(Contract):
 
 
 class Voice(Contract):
-    provider: Literal["edge", "index", "cosyvoice", "openai"]
+    provider: Literal["edge", "index", "cosyvoice", "openai", "dashscope_vc"]
     voice: Text
-    rate_pct: int = Field(ge=-15, le=30)
-    pitch_hz: int = Field(ge=-50, le=50)
+    model: Text = DEFAULT_VC_MODEL
+    language: Text = "Chinese"
+    rate_pct: int = Field(default=0, ge=-15, le=30)
+    pitch_hz: int = Field(default=0, ge=-50, le=50)
 
 
 class Quota(Contract):
@@ -126,6 +129,7 @@ class Persona(Contract):
     role: Text
     personality: Text
     narrative: Text
+    speech_samples: list[Text] = Field(default_factory=list, max_length=5)
     banned: list[Text] = Field(min_length=1)
     css: dict[Text, Text]
     tts: Voice
@@ -135,6 +139,8 @@ class Persona(Contract):
 
     @model_validator(mode="after")
     def complete(self) -> Self:
+        if len(self.speech_samples) == 1:
+            raise ValueError("口语样本请提供 2 至 5 段，或留空")
         if (
             self.persona_id.split("_")[0] != self.category
             or self.os_quota.mentions > self.os_quota.per
@@ -160,6 +166,8 @@ class Structure(Contract):
     min_sentences: int = Field(ge=3)
     repeated_ratio: Ratio = Field(gt=0)
     prefix_chars: PositiveInt
+    short_question_chars: PositiveInt = 8
+    consecutive_questions: int = Field(default=3, ge=2)
 
 
 class Dedup(Contract):

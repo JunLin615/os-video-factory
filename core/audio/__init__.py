@@ -5,18 +5,21 @@ from core.audio.base import (
     OpenAICompatTTSProvider,
     TTSProvider,
 )
+from core.audio.dashscope_vc import DashScopeVCProvider, enroll_voice
 from core.audio.edge import EdgeTTSProvider
 from core.config import Settings, load_settings
 from core.models import VideoScript
 
 __all__ = [
     "CosyVoiceProvider",
+    "DashScopeVCProvider",
     "EdgeTTSProvider",
     "ForcedAligner",
     "IndexTTSProvider",
     "OpenAICompatTTSProvider",
     "TTSProvider",
     "create_provider",
+    "enroll_voice",
 ]
 
 
@@ -29,6 +32,7 @@ def create_provider(
     voice = settings.personas[script.persona_id].tts
     providers = {
         "edge": EdgeTTSProvider,
+        "dashscope_vc": DashScopeVCProvider,
         "index": IndexTTSProvider,
         "cosyvoice": CosyVoiceProvider,
         "openai": OpenAICompatTTSProvider,

@@ -172,6 +172,15 @@
           "default": null,
           "title": "Motion"
         },
+        "ray_view": {
+          "default": "spherical",
+          "enum": [
+            "spherical",
+            "vignetting"
+          ],
+          "title": "Ray View",
+          "type": "string"
+        },
         "headline": {
           "anyOf": [
             {

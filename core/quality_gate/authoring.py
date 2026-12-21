@@ -1,24 +1,99 @@
-"""Optional online path. Never synthesize copy from templates or reuse failed drafts."""
+"""Talk, edit by ear, then storyboard the locked transcript before independent review."""
 
 import json
+import re
 from pathlib import Path
 
-from pydantic import Field, StrictBool, TypeAdapter
+from pydantic import Field, StrictBool, TypeAdapter, ValidationError
 
 from core.config import Settings
 from core.llm_router import Router
-from core.models import Contract, Id, Platform, Shot, Text, VideoScript
-from core.quality_gate import inspect_script
+from core.models import Contract, Id, Motion, Platform, Shot, Text, VideoScript
+from core.quality_gate import inspect_script, language_issues
 from core.quality_gate.topics import check_facts, load_topics
 
 
+class PlannedShot(Shot):
+    headline: Text
+    motion: Motion
+
+
 class Draft(Contract):
-    segments: list[Shot] = Field(min_length=1)
+    segments: list[PlannedShot] = Field(min_length=2)
 
 
 class Review(Contract):
     passed: StrictBool
     issues: list[Text]
+
+
+# Feedback and sample text are dynamic. Scrub the entire first request, including retries.
+CHAT_TRIGGERS = re.compile(r"文案|口播稿?|抖音脚本|脚本|分镜|前[3三]秒(?:钩子)?|爆款|短视频|钩子")
+
+
+def _chat(router: Router, context: dict, feedback: list[str]) -> str:
+    request = {
+        "instruction": "你刚看完这件事，给一个懂点光学的同行发一段语音，把它聊透。"
+        "想想哪个细节让你停了一下，你怎么核对的，带上你自己的真实判断。"
+        "只凭给出的事实聊，没做过的实验别说成亲测，估算和实测要分清。"
+        "照着 speech_samples 里这个人的起手、用词和停顿聊，别照搬例子里的事。"
+        "不许排比，不许押韵，不许写教科书总结句。直接说一段完整的话，不加标题或说明。",
+        "context": context,
+        "rejection_reasons": feedback,
+    }
+    prompt = CHAT_TRIGGERS.sub("说法", json.dumps(request, ensure_ascii=False))
+    return router.complete("script", prompt).strip()
+
+
+def _polish(router: Router, context: dict, draft: str, banned: list[str]) -> str:
+    request = {
+        "instruction": "把这条语音从头念一遍，拗口的地方用这个人平时会说的话重新接起来。"
+        "拆掉书面四字格、对称句、假装设问和连串短问，别把整段剪成碎句。"
+        "保留自然的起手词、犹豫、呼吸和个人判断。别硬塞语气词。"
+        "逐个核对数字、单位、因果和适用条件，不能增删事实。"
+        "只返回一段改好的纯文本，保留标点，不换行，不附解释。",
+        "context": context,
+        "draft": draft,
+        "banned_phrases": banned,
+    }
+    return router.complete("script", json.dumps(request, ensure_ascii=False)).strip()
+
+
+def _storyboard(router: Router, context: dict, narration: str, feedback: list[str]) -> Draft:
+    request = {
+        "instruction": "语音已定稿。只按语义和呼吸自然切成多个分镜，不为凑画面断开术语或数字。"
+        "每段 narration 必须是定稿中的连续原文，顺序拼接后逐字相同，连空格和标点都不能改。"
+        "估计各段时长和段后停顿，给每段配短标题、画面说明和有事实支持的指标卡。"
+        "HyperFrames 内置动效用 hyperframes_motion，光路用 optical_ray_diagram，"
+        "其中前组遮挡与边角暗角示意用 ray_view=vignetting，"
+        "理想圆孔衍射曲线用 metric_chart 并给出 f_number，规格对照用 spec_comparison 和 metrics。"
+        "只有展示事实来源网页才用 media_showcase，搭配 playwright 和原始来源 URL。"
+        "不得虚构素材或实测数据。只返回符合契约的 JSON。",
+        "context": context,
+        "narration": narration,
+        "schema": Draft.model_json_schema(),
+        "rejection_reasons": feedback,
+    }
+    response = router.complete("script", json.dumps(request, ensure_ascii=False))
+    draft = Draft.model_validate_json(_json_response(response))
+    if "".join(s.narration for s in draft.segments) != narration:
+        raise ValueError("分镜改动了定稿，须逐字切分并保留标点和空格")
+    sources = {source["url"] for source in context["facts"]["sources"]}
+    for shot in draft.segments:
+        if not (shot.metrics or shot.indicators) or (
+            shot.motion == "spec_comparison" and not shot.metrics
+        ):
+            raise ValueError("缺少指标卡或规格对照数据")
+        if shot.motion == "media_showcase":
+            if (
+                shot.visual_type != "playwright"
+                or not shot.asset
+                or shot.asset.source not in sources
+            ):
+                raise ValueError("网页展示只能使用事实包中的来源地址")
+        elif shot.visual_type != "hyperframes_motion" or shot.asset:
+            raise ValueError("内置动效请使用 hyperframes_motion 且勿指定外部素材")
+    return draft
 
 
 def _json_response(text: str) -> str:
@@ -47,36 +122,56 @@ def generate_script(
         raise ValueError("生成需先认领选题并关联事实包")
     facts = check_facts(root, topics)[topic.fact_pack_id]
     persona = settings.personas[topic.claimed_by_persona]
+    speaker = persona.model_dump(
+        include={"persona_id", "role", "personality", "narrative", "speech_samples"}
+    )
+    conversation = {
+        "persona": speaker,
+        "topic": topic.title,
+        "facts": facts.model_dump(
+            mode="json", include={"subject", "parameters", "physical_bounds"}
+        ),
+        "duration_s": settings.platforms[platform].duration_s,
+    }
+    banned = [*settings.rules.phrases, *persona.banned]
     context = {
-        "persona": persona.model_dump(mode="json"),
+        "persona": speaker,
         "platform": platform,
         "direction": settings.platforms[platform].model_dump(mode="json"),
         "facts": facts.model_dump(mode="json"),
-        "banned_phrases": settings.rules.phrases,
+        "banned_phrases": banned,
     }
     feedback = []
+    narration = None
     for _ in range(attempts):
-        request = {
-            "instruction": "以目标受众的光学问题为切入点，独立创作这一个视频。自主决定叙事、开场与结尾。"
-            "仅以所附事实为依据，保持物理边界，不得套模板或改写其他平台稿。只返回符合契约的 JSON。",
-            "context": context,
-            "schema": Draft.model_json_schema(),
-            "rejection_reasons": feedback,
-        }
+        if narration is None:
+            draft = _chat(router, conversation, feedback)
+            if not draft:
+                feedback = ["没有收到完整语音"]
+                continue
+            narration = _polish(router, conversation, draft, banned)
+            feedback = language_issues(narration, settings.rules, persona.banned)
+            if feedback:
+                narration = None
+                continue
+
+        # A bad visual plan consumes one attempt, but never reopens the approved wording.
         try:
-            draft = Draft.model_validate_json(
-                _json_response(router.complete("script", json.dumps(request, ensure_ascii=False)))
-            )
+            plan = _storyboard(router, context, narration, feedback)
             script = VideoScript(
                 script_id=script_id,
                 topic_id=topic_id,
                 persona_id=persona.persona_id,
                 platform=platform,
-                segments=draft.segments,
+                segments=plan.segments,
             )
-        except ValueError:
-            feedback = ["返回的分镜未满足 JSON 契约"]
+        except ValidationError:
+            feedback = ["分镜未满足 JSON 契约或 ID 重复"]
             continue
+        except ValueError as exc:
+            feedback = [str(exc)]
+            continue
+        narration = None
         feedback = inspect_script(root, settings, script).issues
         if feedback:
             continue

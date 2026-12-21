@@ -12,7 +12,7 @@ from string import Template
 from core.assets.base import AssetBundle
 from core.config import PlatformProfile, Settings
 from core.models import AudioTimeline, Shot, VideoScript
-from core.render.graphics import chart, comparison, display, ray_diagram
+from core.render.graphics import chart, comparison, display, ray_diagram, vignetting_diagram
 from core.render.subtitles import caption_pages
 from core.storage import project_root
 
@@ -82,6 +82,8 @@ def _stage(
         return chart(shot.f_number)
     if shot.motion == "spec_comparison":
         return comparison(shot)
+    if shot.ray_view == "vignetting":
+        return vignetting_diagram(str(i))
     return ray_diagram(str(i))
 
 

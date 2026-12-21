@@ -1,0 +1,44 @@
+{
+  "fact_pack_id": "rf85_entrance_pupil",
+  "topic_id": "rf85_front_clearance",
+  "subject": "Canon RF85mm F1.2 L USM（非 DS 版）",
+  "sources": [
+    {
+      "source_id": "canon",
+      "title": "Canon RF L Lens Lineup",
+      "url": "https://personal.canon.jp/product/camera/rf/rf-lensworld/features/rf-lineup",
+      "locator": "RF85mm F1.2 L USM / 仕様"
+    },
+    {
+      "source_id": "f_number",
+      "title": "RP Photonics Encyclopedia / F-number",
+      "url": "https://www.rp-photonics.com/f_number.html",
+      "locator": "What is an F-number"
+    },
+    {
+      "source_id": "vignetting",
+      "title": "Edmund Optics / Relative Illumination, Roll-Off, and Vignetting",
+      "url": "https://www.edmundoptics.com/knowledge-center/application-notes/imaging/sensor-relative-illumination-roll-off-and-vignetting/",
+      "locator": "Figures 3a and 8a / clipping of off-axis rays"
+    }
+  ],
+  "parameters": [
+    {"name":"滤镜螺纹直径","value":82,"unit":"mm","source_id":"canon"},
+    {"name":"标称焦距","value":85,"unit":"mm","source_id":"canon"},
+    {"name":"全开 F 数","value":1.2,"unit":"1","source_id":"canon"},
+    {"name":"实物镜组结构","value":"9 组 13 片","unit":"结构","source_id":"canon"},
+    {"name":"全开入瞳直径估计","value":70.83,"unit":"mm","source_id":"f_number","derivation":"对焦无穷远时按标称值估算 D = f / N = 85 / 1.2"},
+    {"name":"直径差估计","value":11.17,"unit":"mm","source_id":"canon","derivation":"82 − 85 / 1.2，保留两位小数"}
+  ],
+  "visual_leads": [
+    {"kind":"hyperframes_motion","subject":"滤镜螺纹与入瞳的同尺度圆环","source_id":"canon"},
+    {"kind":"hyperframes_motion","subject":"从物方看孔径光阑经前组所成的像","source_id":"f_number"},
+    {"kind":"hyperframes_motion","subject":"前组通光口径对离轴光束遮挡和边角照度的影响","source_id":"vignetting"}
+  ],
+  "physical_bounds": [
+    "滤镜螺纹直径不等于前片通光直径或入瞳直径",
+    "四片球面模型只示意光路，不代表原厂处方",
+    "增大前组通光口径有助于减少离轴遮挡，不能从直径差反推实际余量或暗角量",
+    "边角照度还受自然照度衰减等因素影响"
+  ]
+}

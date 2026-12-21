@@ -126,6 +126,7 @@ def check_environment(root: Path, models) -> dict:
     status["keys"] = {
         p.key_env: bool(os.getenv(p.key_env, "").strip()) for p in models.providers.values()
     }
+    status["keys"]["DASHSCOPE_API_KEY"] = bool(os.getenv("DASHSCOPE_API_KEY", "").strip())
     return status
 
 

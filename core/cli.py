@@ -10,12 +10,13 @@ from typing import Annotated
 import typer
 
 from core.assets.playwright_capture import capture_web
-from core.audio import create_provider
-from core.config import PLATFORMS, load_settings
+from core.audio import create_provider, enroll_voice
+from core.config import DEFAULT_VC_MODEL, PLATFORMS, load_settings
 from core.dispatch import package_manifest, read_batch, save_batch, score_48h
 from core.llm_router import Router
 from core.llm_router.reservoir import reservoir_status
 from core.models import DispatchManifest, VideoScript, export_schemas
+from core.quality_gate import check_script as check_sample
 from core.quality_gate import inspect_script, validate_archive
 from core.quality_gate.authoring import generate_script
 from core.quality_gate.topics import check_facts, claim_topic, load_topics
@@ -67,12 +68,23 @@ def doctor(strict: bool = False):
 
 @command
 def validate():
-    """离线校验配置、分类认领、事实引用、近 30 天脚本和评级台账。"""
+    """离线校验配置、分类认领、事实引用、样片、近 30 天脚本和评级台账。"""
     root = project_root()
     settings = load_settings(root)
     topics = load_topics(root, settings)
     facts = check_facts(root, topics)
     scripts = validate_archive(root, settings, topics)
+    # Reference samples aren't release history. Check their language and owner independently.
+    samples = 0
+    for path in (root / "data/samples").glob("*.json"):
+        sample = read_model(path, VideoScript)
+        topic = topics.get(sample.topic_id)
+        if not topic or topic.claimed_by_persona != sample.persona_id:
+            raise ValueError(f"样片与选题认领人不一致 {path}")
+        result = check_sample(sample, [], settings)
+        if not result.passed:
+            raise ValueError(f"样片质检失败 {path} {result.issues}")
+        samples += 1
     batches = 0
     for path in (root / "data/metrics").glob("*.json"):
         records = read_batch(path)
@@ -92,6 +104,7 @@ def validate():
             "topics": len(topics),
             "fact_packs": len(facts),
             "scripts": scripts,
+            "samples": samples,
             "batches": batches,
         }
     )
@@ -154,6 +167,16 @@ def create_script(topic_id: str, platform: str, script_id: str):
         script_id=script_id,
     )
     emit(script.model_dump(mode="json"))
+
+
+@command
+def enroll_voice_cmd(
+    audio_path: Path,
+    name: Annotated[str, typer.Option("--name")],
+    model: str = DEFAULT_VC_MODEL,
+):
+    """上传干声到百炼复刻音色，返回的 voice_id 可写入本地环境变量。"""
+    emit(enroll_voice(audio_path, name, target_model=model))
 
 
 @command

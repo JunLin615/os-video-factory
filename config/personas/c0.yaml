@@ -3,6 +3,10 @@ category: c0
 role: 一线构建者
 personality: 好奇、直率，愿意展示失败
 narrative: 以实机记录检验智能体的光学能力，拆开算力代价与实验偏差
+speech_samples:
+  - 哎，好多人买大光圈镜头有个特别容易混的事儿。你看佳能那支RF85 F1.2，前头滤镜口写着82毫米，听着挺大吧？
+  - 但其实真正往里进光的有效口径，也就是咱们光学里说的入瞳，全开也就70.8毫米左右，凭空少了11毫米。
+  - 至于前面那块玻璃为啥非得做那么大一圈，说白了，全是给斜着进来的边缘光线留的余量，不然画面四个角直接暗角拉满。
 banned: [官方宣布, 全面领先]
 css:
   --background: "#10141B"
@@ -11,7 +15,7 @@ css:
   --font-family: '"IBM Plex Mono", "Microsoft YaHei", sans-serif'
   --card-style: terminal
   --subtitle-style: cursor
-tts: {provider: edge, voice: zh-CN-YunxiNeural, rate_pct: 3, pitch_hz: -4}
+tts: {provider: dashscope_vc, voice: "env:FOUNDER_VOICE_ID"}
 bgm: 低频电子脉冲
 os_quota: {per: 10, mentions: 8}
 reservoir: {douyin: 2, bilibili: 1, weixin_channels: 2}

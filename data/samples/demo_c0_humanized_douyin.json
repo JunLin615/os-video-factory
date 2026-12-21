@@ -1,0 +1,65 @@
+{
+  "script_id": "demo_c0_humanized_douyin",
+  "topic_id": "rf85_front_clearance",
+  "persona_id": "c0",
+  "platform": "douyin",
+  "subject": "Canon RF85mm F1.2 L USM",
+  "hook": "滤镜口 82 毫米\n入瞳才 70.8？",
+  "cover_note": "全开光圈，两个直径差了约 11 毫米",
+  "title": "佳能 RF85 的滤镜口有 82 毫米，入瞳怎么才 70.8？",
+  "description": "把两只圆环叠在一起，再从镜头前面看看光圈。按无穷远对焦时的标称参数算，85 ÷ 1.2 ≈ 70.83 毫米。",
+  "tags": ["佳能RF85", "大光圈镜头", "入瞳", "光学设计"],
+  "pinned_comment": "82 毫米量的是滤镜螺纹，不能拿这 11 毫米的差值当成前片余量。图里用四片球面镜演示遮光，实物是 9 组 13 片，实际暗角还得看样张。",
+  "segments": [
+    {
+      "segment_id": "rings",
+      "narration": "哎，好多人买大光圈镜头有个特别容易混的事儿。你看佳能那支RF85 F1.2，前头滤镜口写着82毫米，听着挺大吧？",
+      "duration_ms": 11300, "pause_after_ms": 290, "emotion": "随口一提，末尾略上扬",
+      "visual_type": "hyperframes_motion", "motion": "spec_comparison",
+      "visual_instruction": "按同一比例画出两只同心圆环，先描滤镜螺纹，再描全开入瞳。",
+      "headline": "82 毫米量的哪儿？", "annotation": "外圈是滤镜螺纹，内圈是全开入瞳的估计值",
+      "metrics": [
+        {"label": "滤镜螺纹", "value": 82, "unit": "mm", "limit": 70.83},
+        {"label": "全开入瞳 ≈", "value": 70.83, "unit": "mm"}
+      ]
+    },
+    {
+      "segment_id": "stop",
+      "narration": "但其实真正往里进光的有效口径，也就是咱们光学里说的入瞳，全开也就70.8毫米左右，凭空少了11毫米。",
+      "duration_ms": 10200, "pause_after_ms": 330, "emotion": "压低语气，点出差值",
+      "visual_type": "hyperframes_motion", "motion": "optical_ray_diagram",
+      "visual_instruction": "用四片球面光路模型标出光阑，沿轴上光束看向前组。",
+      "headline": "这 11 毫米差在哪儿", "annotation": "四片模型仅作示意，RF85 实物是 9 组 13 片",
+      "metrics": [
+        {"label": "全开入瞳约", "value": 70.8, "unit": "mm"},
+        {"label": "两个直径相差约", "value": 11.17, "unit": "mm"}
+      ]
+    },
+    {
+      "segment_id": "estimate",
+      "narration": "为啥呢？因为入瞳根本不是你拿尺子量出来的物理玻璃大小，而是光圈叶片透过前面那几片镜片成像出来的虚像，直接拿焦距85除以光圈1.2就能算出来。",
+      "duration_ms": 14800, "pause_after_ms": 250, "emotion": "停一拍，边算边讲",
+      "visual_type": "hyperframes_motion", "motion": "spec_comparison",
+      "visual_instruction": "依次给出焦距、光圈数和入瞳直径，把标称值代入公式。",
+      "headline": "85 ÷ 1.2 ≈ 70.83 mm", "annotation": "对焦无穷远，按标称焦距和光圈数估算",
+      "metrics": [
+        {"label": "焦距 f", "value": 85, "unit": "mm", "full_scale": 100},
+        {"label": "光圈数 N", "value": 1.2},
+        {"label": "入瞳 D ≈", "value": 70.83, "unit": "mm", "full_scale": 100}
+      ],
+      "indicators": [{"label": "入瞳直径 D", "value": "f ÷ N"}, {"label": "计算结果约", "value": 70.83, "unit": "mm"}]
+    },
+    {
+      "segment_id": "corners",
+      "narration": "至于前面那块玻璃为啥非得做那么大一圈，说白了，全是给斜着进来的边缘光线留的余量，不然画面四个角直接暗角拉满。",
+      "duration_ms": 11200, "pause_after_ms": 0, "emotion": "顺着手势解释，轻松收尾",
+      "visual_type": "hyperframes_motion", "motion": "optical_ray_diagram", "ray_view": "vignetting",
+      "visual_instruction": "对比同一束斜光遇到两种前组通光口径，标出被挡住的光线和四角亮度变化。",
+      "headline": "给斜着进来的光留点地儿", "annotation": "这里只演示前组遮光，暗角程度以实拍为准",
+      "metrics": [
+        {"label": "前组口径偏小", "value": "边角变暗"},
+        {"label": "前组留出余量", "value": "遮挡减少"}
+      ]
+    }
+  ]
+}

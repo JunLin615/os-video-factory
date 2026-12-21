@@ -92,28 +92,126 @@ def test_missing_keys_no_outbound(routing, monkeypatch):
         router.complete("script", "输入")
 
 
-def test_independent_review_then_rewrite(workspace, settings, script):
+@pytest.fixture
+def plan(script):
+    return [
+        {
+            **shot.model_dump(),
+            "visual_type": "hyperframes_motion",
+            "headline": "入瞳和螺纹" if i == 0 else "算算入瞳",
+            "motion": "spec_comparison",
+            "metrics": [{"label": "标称焦距", "value": 85, "unit": "mm"}],
+        }
+        for i, shot in enumerate(script.segments)
+    ]
+
+
+def test_independent_review_then_rewrite(workspace, settings, script, plan):
     calls = []
+    polished = "".join(s.narration for s in script.segments)
+    persona = settings.personas["c3_a"]
+    persona.tts.voice = "private-voice-id"
+    triggers = ["文案", "口播稿", "抖音脚本", "分镜", "前3秒钩子", "爆款"]
 
     class Fake:
         def complete(self, task, prompt):
             calls.append(task)
             request = json.loads(prompt)
+            assert "private-voice-id" not in prompt
             assert request["context"]["persona"]["persona_id"] == "c3_a"
             assert request["context"]["facts"]["subject"].startswith("Canon")
-            if task == "script":
+            if len(calls) in (1, 5):
+                assert request["context"]["persona"]["speech_samples"] == persona.speech_samples
+                assert not any(word in prompt for word in triggers)
+                assert "schema" not in request and "platform" not in request["context"]
+                assert "语音" in prompt and "同行" in prompt
                 if len(calls) > 1:
-                    assert request["rejection_reasons"] == ["需复核光圈"]
-                return json.dumps({"segments": [s.model_dump() for s in script.segments]})
-            if len(calls) == 2:
-                return '{"passed":false,"issues":["需复核光圈"]}'
+                    assert "需复核光圈" in request["rejection_reasons"][0]
+                return "由此可见，两个口径不一样。"
+            if len(calls) in (2, 6):
+                assert request["draft"] == "由此可见，两个口径不一样。"
+                assert "四字格" in prompt and "定稿" not in request
+                return polished
+            if len(calls) in (3, 7):
+                assert request["narration"] == polished and "schema" in request
+                assert request["context"]["platform"] == "douyin"
+                return json.dumps({"segments": plan})
+            assert task == "final_review"
+            assert "".join(s["narration"] for s in request["script"]["segments"]) == polished
+            assert not read_archive(workspace)
+            if len(calls) == 4:
+                return json.dumps({"passed": False, "issues": ["需复核光圈" + " ".join(triggers)]})
             return '```json\n{"passed":true,"issues":[]}\n```'
 
     result = generate_script(
         workspace, settings, Fake(), script_id="new", topic_id=script.topic_id, platform="douyin"
     )
-    assert calls == ["script", "final_review"] * 2
+    assert calls == ["script", "script", "script", "final_review"] * 2
+    assert result.narration == script.narration
     assert read_archive(workspace)[0].script_id == result.script_id
+
+
+@pytest.mark.parametrize("change", ["digit", "punctuation", "space", "reorder", "missing"])
+def test_storyboard_retries_only_visuals(workspace, settings, script, plan, change):
+    plan[0]["narration"] = "哎，RF85 F1.2 写的是82毫米。"
+    original = "".join(shot["narration"] for shot in plan)
+    altered = [shot.copy() for shot in plan]
+    if change == "reorder":
+        altered.reverse()
+    elif change == "missing":
+        altered[1]["narration"] = altered[1]["narration"][1:]
+    else:
+        before, after = {"digit": ("82", "85"), "punctuation": ("，", "！"), "space": (" ", "")}[
+            change
+        ]
+        altered[0]["narration"] = altered[0]["narration"].replace(before, after)
+    calls = []
+
+    class Fake:
+        def complete(self, task, prompt):
+            calls.append(task)
+            if len(calls) == 1:
+                return "先聊聊镜头。"
+            if len(calls) == 2:
+                return original
+            if len(calls) in (3, 4):
+                request = json.loads(prompt)
+                assert request["narration"] == original
+                if len(calls) == 4:
+                    assert "改动了定稿" in request["rejection_reasons"][0]
+                    assert read_archive(workspace) == []
+                return json.dumps({"segments": altered if len(calls) == 3 else plan})
+            return '{"passed":true,"issues":[]}'
+
+    result = generate_script(
+        workspace, settings, Fake(), script_id="cut", topic_id=script.topic_id, platform="douyin"
+    )
+    assert calls == ["script"] * 4 + ["final_review"]
+    assert "".join(shot.narration for shot in result.segments) == original
+
+
+def test_unusable_plan_never_reaches_review(workspace, settings, script, plan):
+    plan[0]["motion"] = "media_showcase"
+    transcript = "".join(s.narration for s in script.segments)
+
+    class Broken:
+        def complete(self, task, prompt):
+            assert task == "script"
+            if "narration" in json.loads(prompt):
+                return json.dumps({"segments": plan})
+            return transcript
+
+    with pytest.raises(ValueError, match="来源地址"):
+        generate_script(
+            workspace,
+            settings,
+            Broken(),
+            script_id="broken",
+            topic_id=script.topic_id,
+            platform="douyin",
+            attempts=2,
+        )
+    assert read_archive(workspace) == []
 
 
 def test_bad_generations_never_archived(workspace, settings, script):

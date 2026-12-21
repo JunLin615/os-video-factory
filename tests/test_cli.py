@@ -22,9 +22,11 @@ def test_inventory_validation_export_doctor(workspace, monkeypatch):
     assert len(json.loads(call("export-schemas"))) == 8
     assert (workspace / "schemas/VideoScript.schema.json").exists()
     monkeypatch.setenv("OPENAI_API_KEY", "sensitive-do-not-print")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "sensitive-do-not-print")
     status = call("doctor")
     assert "sensitive-do-not-print" not in status
     assert json.loads(status)["keys"]["OPENAI_API_KEY"] is True
+    assert json.loads(status)["keys"]["DASHSCOPE_API_KEY"] is True
     assert json.loads(call("claim", "rf85_spherical", "c3_a"))["claimed_by_persona"] == "c3_a"
     call("claim", "rf85_spherical", "c3_b", code=1)
 

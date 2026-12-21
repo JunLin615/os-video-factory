@@ -147,6 +147,7 @@ class Shot(Contract):
     rate_pct: int = Field(default=0, ge=-50, le=100)
     pause_after_ms: int = Field(default=220, ge=0, le=1500)
     motion: Motion | None = None
+    ray_view: Literal["spherical", "vignetting"] = "spherical"
     headline: Text | None = None
     annotation: Text | None = None
     metrics: list[Metric] = Field(default_factory=list, max_length=4)

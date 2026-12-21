@@ -32,7 +32,7 @@
       "metrics":[{"label":"焦距  f","value":85,"unit":"mm","full_scale":100},{"label":"光圈数  N","value":1.2},{"label":"入瞳  D ≈","value":70.83,"unit":"mm","full_scale":100}]
     },
     {
-      "segment_id":"limit","narration":"看曲线在哪儿落到零。红光先到，绿光紧随其后。同样的光圈，波长越短，衍射截止频率越高。",
+      "segment_id":"limit","narration":"看曲线在哪儿落到零。红光已经到零了，绿光还得往右走一截。同样的光圈，波长越短，衍射截止频率越高。",
       "visual_type":"hyperframes_motion","motion":"metric_chart","f_number":1.2,"visual_instruction":"展示三波长理想圆孔的非相干衍射极限。",
       "headline":"红光和绿光，谁先归零","annotation":"理想圆孔　F1.2　截止频率 = 1 / (λ × N)","duration_ms":8500,"emotion":"解释","rate_pct":6,
       "metrics":[{"label":"红光截止 · 650 nm","value":1282,"unit":"lp/mm"},{"label":"绿光截止 · 550 nm","value":1515,"unit":"lp/mm"}]

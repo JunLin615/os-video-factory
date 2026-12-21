@@ -42,10 +42,23 @@ def language_issues(text: str, rules: GateRules, banned: list[str]) -> list[str]
     for regex in rules.regex:
         if re.search(regex, compact, re.IGNORECASE) or re.search(regex, raw, re.IGNORECASE):
             issues.append(f"模板句 {regex}")
-    sentences = [
-        s for s in map(topic_key, re.split(r"[。！？!?；;\n]+|(?<!\d)\.(?!\d)", text)) if s
-    ]
     rule = rules.structure
+    # Keep sentence endings so that a single "为啥呢？" or repeated punctuation is harmless.
+    parts = re.split(r"([。！？!?；;\n]+|(?<!\d)\.(?!\d))", text)
+    sentences = []
+    consecutive = 0
+    for i in range(0, len(parts), 2):
+        sentence = topic_key(parts[i])
+        if not sentence:
+            continue
+        sentences.append(sentence)
+        ending = parts[i + 1] if i + 1 < len(parts) else ""
+        if len(sentence) <= rule.short_question_chars and re.search(r"[？?]", ending):
+            consecutive += 1
+            if consecutive == rule.consecutive_questions:
+                issues.append(f"连续机械短问句 {consecutive} 句")
+        else:
+            consecutive = 0
     if len(sentences) >= rule.min_sentences:
         starts = Counter(s[: rule.prefix_chars] for s in sentences)
         # Match repeated causal, conditional and contrast structures even when nouns change.

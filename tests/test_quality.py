@@ -61,10 +61,30 @@ def test_competing_workers(workspace, settings):
         "先测量口径。先测量通光孔。先测量焦距。先测量半径。",
         "光学{企业名}",
         "无脑优化",
+        "红光先到，绿光紧随其后。",
+        "由此可见，结果一致。",
+        "不仅如此，还有像散。",
+        "归根结底是焦距变了。",
+        "不难发现边角更暗。",
+        "为啥呢？怎么测？谁来测？把图卡放平。",
+        "差几毫米?\n为啥？\n靠谱吗？",
     ],
 )
 def test_tone(text, settings):
     assert language_issues(text, settings.rules, settings.personas["c3_a"].banned)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "为啥呢？你把镜头转过来看看。",
+        "偏了？？？偏多少？图卡的右上角已经快看不清了。好点了吗？",
+        "八十五除以多少？光圈开到一点二。怎么了？",
+        "焦距和入瞳直径之间隔了个什么数？镜头前面那块玻璃有多大？为啥呢？",
+    ],
+)
+def test_natural_questions_are_allowed(settings, text):
+    assert not language_issues(text, settings.rules, [])
 
 
 def test_cross_platform_and_time_window(script, settings):

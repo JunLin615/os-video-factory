@@ -1,30 +1,29 @@
 """Edge native events plus sample-accurate concatenation. No ffprobe or ASR required."""
 
 import asyncio
-import hashlib
 import re
-import subprocess
-import tempfile
-import wave
+from functools import partial
 from pathlib import Path
 
 from core.audio.base import TTSProvider
+from core.audio.pcm import assemble, decode_audio
 from core.models import AudioTimeline, SegmentTiming, Shot, Span, VideoScript, WordTiming
-from core.storage import write_json
-from core.tools import resolve_ffmpeg_bin
 
-RATE = 24000
 TICKS_PER_MS = 10_000
 TAIL_TOLERANCE_MS = 24  # One MPEG-2 Layer III frame at 24 kHz.
 
 
 def split_sentence(sentence: Span) -> list[WordTiming]:
-    """Estimated only. Keep Latin terms and decimal numbers together."""
-    tokens = re.findall(r"(?:[a-zA-Z]+|\d+(?:\.\d+)?|[^\s])[，。；、！？,.!?]*", sentence.text)
+    """Estimated only. Keep lens names, Latin terms and decimal numbers together."""
+    tokens = re.findall(
+        r"(?:[a-zA-Z]+\d+(?:\.\d+)?(?:[ \t]+[Ff]/?\d+(?:\.\d+)?)?"
+        r"|[a-zA-Z]+|\d+(?:\.\d+)?|[^\s])[，。；、！？：,.;:!?]*",
+        sentence.text,
+    )
     length = sentence.end_ms - sentence.start_ms
     if len(tokens) > length:
         tokens = [*tokens[: length - 1], "".join(tokens[length - 1 :])]
-    weights = [2 * len(t) if t[0].isalnum() else 1 for t in tokens]
+    weights = [2 * len(t.replace(" ", "")) if t[0].isalnum() else 1 for t in tokens]
     total = sum(weights)
     start = sentence.start_ms
     result = []
@@ -40,32 +39,7 @@ def split_sentence(sentence: Span) -> list[WordTiming]:
 
 
 def decode_mp3(audio: bytes) -> bytes:
-    result = subprocess.run(
-        [
-            resolve_ffmpeg_bin(),
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-f",
-            "mp3",
-            "-i",
-            "pipe:0",
-            "-ac",
-            "1",
-            "-ar",
-            str(RATE),
-            "-f",
-            "s16le",
-            "pipe:1",
-        ],
-        input=audio,
-        capture_output=True,
-        check=False,
-        timeout=120,
-    )
-    if result.returncode or not result.stdout or len(result.stdout) % 2:
-        raise ValueError("FFmpeg 无法解码 Edge 音频")
-    return result.stdout
+    return decode_audio(audio, input_format="mp3")
 
 
 def parse_boundaries(
@@ -138,39 +112,8 @@ class EdgeTTSProvider(TTSProvider):
         raise ValueError(f"Edge 未返回音频及原生边界 {shot.segment_id}")
 
     async def synthesize(self, script: VideoScript, out: Path) -> AudioTimeline:
-        out.mkdir(parents=True, exist_ok=True)
-        words, segments = [], []
-        frames = 0
-        digest = hashlib.sha256()
-        # The WAV is moved out before cleanup. The pipeline retries any leftover directory.
-        with tempfile.TemporaryDirectory(dir=out, ignore_cleanup_errors=True) as temp:
-            raw = Path(temp) / "speech.wav"
-            with wave.open(str(raw), "wb") as wav:
-                wav.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
-                for index, shot in enumerate(script.segments):
-                    if index:
-                        pause = script.segments[index - 1].pause_after_ms * RATE // 1000
-                        silence = bytes(pause * 2)
-                        wav.writeframesraw(silence)
-                        digest.update(silence)
-                        frames += pause
-                    pcm, events = await self._segment(shot)
-                    start = frames * 1000 // RATE
-                    frames += len(pcm) // 2
-                    end = frames * 1000 // RATE
-                    tokens, segment = parse_boundaries(events, shot, start, end)
-                    words.extend(tokens)
-                    segments.append(segment)
-                    wav.writeframesraw(pcm)
-                    digest.update(pcm)
-            name = f"{script.script_id}-{digest.hexdigest()[:16]}.wav"
-            timeline = AudioTimeline(
-                script_id=script.script_id,
-                audio_path=name,
-                duration_ms=frames * 1000 // RATE,
-                words=words,
-                segments=segments,
-            )
-            raw.replace(out / name)
-            write_json(out / "timeline.json", timeline.model_dump(mode="json"))
-        return timeline
+        async def segment_audio(shot: Shot):
+            pcm, events = await self._segment(shot)
+            return pcm, partial(parse_boundaries, events, shot)
+
+        return await assemble(script, out, segment_audio)

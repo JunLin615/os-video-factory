@@ -3,6 +3,10 @@ phrases:
   - 总而言之
   - 综上所述
   - 不仅如此
+  - 紧随其后
+  - 由此可见
+  - 归根结底
+  - 不难发现
   - 一文带你搞懂
   - 今天给大家分享一个干货
   - 为你揭开神秘面纱
@@ -25,6 +29,8 @@ structure:
   min_sentences: 4
   repeated_ratio: 0.75
   prefix_chars: 3
+  short_question_chars: 8
+  consecutive_questions: 3
 dedup:
   days: 30
   ngram: 4

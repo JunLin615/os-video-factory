@@ -99,6 +99,43 @@ def ray_diagram(key: str) -> str:
     return svg(body)
 
 
+def vignetting_diagram(key: str) -> str:
+    """Same tilted bundle and stop, two front clear apertures. Qualitative field shading."""
+    body = text(54, 48, "斜入射光束") + text(720, 48, "四角亮度示意", anchor="middle")
+    for i, (label, aperture, shade) in enumerate([("前组偏小", 39, 0.92), ("留出余量", 80, 0.18)]):
+        y = 158 + i * 219
+        gradient = f"corner{key}-{i}"
+        body += f"""
+          <defs><radialGradient id="{gradient}" r="70%">
+            <stop offset=".35" stop-color="#fae9b8"/>
+            <stop offset="1" stop-color="#fae9b8" stop-opacity="{1 - shade}"/>
+          </radialGradient></defs>
+          <rect x="586" y="{y - 85}" width="268" height="170" rx="5" fill="url(#{gradient})"/>
+          <g transform="translate(0 {y})" fill="none">
+            <path d="M40 0H540" stroke="currentColor" opacity=".55" stroke-dasharray="8 7"/>
+            <path d="M270 -98V{-aperture} M270 {aperture}V98 M505 -90V-42 M505 42V90"
+              stroke="currentColor" stroke-width="8"/>
+            <path d="M270 {-aperture} Q226 0 270 {aperture} Q314 0 270 {-aperture}Z"
+              stroke="var(--accent)" fill="var(--hair)" stroke-width="2"/>
+        """
+        for h in range(-40, 41, 10):
+            # Trace back from the stop through a thin positive lens. At the stop
+            # h = front * (1 - distance / focal_length) + distance * incident_slope.
+            front = (h - 20) / 0.8
+            clipped = abs(front) > aperture
+            color = "var(--warn)" if clipped else "var(--accent)"
+            path = f"M50 {front - 220 * 20 / 235:.2f}L270 {front}" + (
+                "" if clipped else f"L505 {h}"
+            )
+            body += (
+                f'<path class="draw" d="{path}" pathLength="1" stroke="{color}" stroke-width="3"/>'
+            )
+            if clipped:
+                body += f'<circle class="pulse" cx="270" cy="{front}" r="5" fill="{color}"/>'
+        body += "</g>" + text(52, y + 75, label)
+    return svg(body)
+
+
 def diffraction_mtf(freq: float, wavelength_nm: int, f_number: float) -> float:
     """Incoherent diffraction-limited circular aperture, object at infinity."""
     u = min(1.0, max(0.0, freq * wavelength_nm * 1e-6 * f_number))
