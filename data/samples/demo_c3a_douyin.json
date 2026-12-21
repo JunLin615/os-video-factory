@@ -1,0 +1,41 @@
+{
+  "script_id": "demo_c3a_douyin",
+  "topic_id": "rf85_spherical",
+  "persona_id": "c3_a",
+  "platform": "douyin",
+  "subject": "RF 85 mm  /  F1.2 L USM",
+  "hook": "镜头上两个口径差在哪",
+  "cover_note":"滤镜 Ø82 mm　/　全开入瞳约 Ø70.83 mm",
+  "title": "滤镜写着 82，怎么算出来只有 70.83 毫米？",
+  "description": "RF85 的滤镜螺纹直径是 82 mm，全开入瞳约 70.83 mm。用焦距和光圈数算出这 11.17 mm 的差距，再看红光和绿光的衍射截止频率。",
+  "tags": ["光学设计", "佳能RF85", "镜头口径"],
+  "pinned_comment": "以非 DS 版为例。对焦到无穷远，按标称参数估算入瞳直径，85 ÷ 1.2 ≈ 70.83 mm。换成 F2，入瞳会缩到多大？",
+  "segments": [
+    {
+      "segment_id":"thread","narration":"滤镜八十二毫米，入瞳却只有七十一毫米左右。差在哪儿？",
+      "visual_type":"hyperframes_motion","motion":"spec_comparison","visual_instruction":"同一比例尺比较螺纹与入瞳，红线标出估算值。",
+      "headline":"两个口径差在哪","annotation":"外圈是滤镜螺纹，红圈是全开入瞳","duration_ms":5600,"emotion":"疑问","pause_after_ms":160,
+      "indicators":[{"label":"RF85 光学结构","value":"9 组 13 片"},{"label":"直径相差约","value":11.17,"unit":"mm"}],
+      "metrics":[{"label":"滤镜螺纹","value":82,"unit":"mm","full_scale":90,"limit":70.83},{"label":"全开入瞳 ≈","value":70.83,"unit":"mm","full_scale":90}]
+    },
+    {
+      "segment_id":"pupil","narration":"正对镜头，往里看。光圈叶片围成的孔，经过前面几片玻璃，成了像。",
+      "visual_type":"hyperframes_motion","motion":"optical_ray_diagram","visual_instruction":"追迹两组入射光，脉冲标出光阑。",
+      "headline":"从正面找入瞳","annotation":"从物方看到的孔径光阑像，就是入瞳","duration_ms":6500,"emotion":"解释","pause_after_ms":260,
+      "metrics":[{"label":"标称焦距","value":85,"unit":"mm"},{"label":"最大光圈","value":"F1.2"}]
+    },
+    {
+      "segment_id":"calculate","narration":"对焦到无穷远。八十五除以一点二，入瞳直径约七十点八三毫米。",
+      "visual_type":"hyperframes_motion","motion":"spec_comparison","visual_instruction":"展示无穷远近轴估算。",
+      "headline":"入瞳直径怎么算","annotation":"无穷远对焦　入瞳直径 D = 焦距 f / 光圈数 N","duration_ms":6400,"emotion":"笃定","pause_after_ms":240,
+      "indicators":[{"label":"代入标称值","value":"85 ÷ 1.2"},{"label":"入瞳直径约","value":70.83,"unit":"mm"}],
+      "metrics":[{"label":"焦距  f","value":85,"unit":"mm","full_scale":100},{"label":"光圈数  N","value":1.2},{"label":"入瞳  D ≈","value":70.83,"unit":"mm","full_scale":100}]
+    },
+    {
+      "segment_id":"limit","narration":"看曲线在哪儿落到零。红光先到，绿光紧随其后。同样的光圈，波长越短，衍射截止频率越高。",
+      "visual_type":"hyperframes_motion","motion":"metric_chart","f_number":1.2,"visual_instruction":"展示三波长理想圆孔的非相干衍射极限。",
+      "headline":"红光和绿光，谁先归零","annotation":"理想圆孔　F1.2　截止频率 = 1 / (λ × N)","duration_ms":8500,"emotion":"解释","rate_pct":6,
+      "metrics":[{"label":"红光截止 · 650 nm","value":1282,"unit":"lp/mm"},{"label":"绿光截止 · 550 nm","value":1515,"unit":"lp/mm"}]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "os-video-factory",
+  "private": true,
+  "version": "0.1.0",
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "install:browser": "playwright install chromium",
+    "playwright": "playwright",
+    "hyperframes": "uv run --no-sync python -m core.tools hyperframes",
+    "render": "npm run hyperframes -- render",
+    "preview": "npm run hyperframes -- preview",
+    "lint:scene": "npm run hyperframes -- lint"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-sc": "5.3.0",
+    "ffprobe-static": "3.1.0",
+    "hyperframes": "0.10.52",
+    "playwright": "1.66.1"
+  },
+  "optionalDependencies": {
+    "@ffprobe-installer/darwin-arm64": "5.0.1",
+    "@ffprobe-installer/linux-arm64": "5.2.0",
+    "ffmpeg-static": "5.2.0"
+  }
+}

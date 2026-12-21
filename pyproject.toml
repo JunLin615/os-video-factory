@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "os-video-factory"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.11,<3",
+  "pyyaml>=6",
+  "edge-tts>=7.2.3,<8",
+  "imageio-ffmpeg>=0.6",
+  "httpx>=0.27,<1",
+  "typer>=0.16,<1",
+  "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+# Bootstrap opts in only when a suitable system Node/npm is unavailable.
+node = ["nodejs-wheel>=22.19,<25"]
+
+[project.scripts]
+osvf = "core.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

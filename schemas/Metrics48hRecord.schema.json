@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Decision": {
+      "enum": [
+        "organic_stop",
+        "small_boost_top",
+        "heavy_boost_viral",
+        "campaign_blanket"
+      ],
+      "title": "Decision",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "video_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Video Id",
+      "type": "string"
+    },
+    "persona_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Persona Id",
+      "type": "string"
+    },
+    "platform": {
+      "enum": [
+        "douyin",
+        "bilibili",
+        "weixin_channels"
+      ],
+      "title": "Platform",
+      "type": "string"
+    },
+    "campaign": {
+      "default": false,
+      "title": "Campaign",
+      "type": "boolean"
+    },
+    "elapsed_hours": {
+      "minimum": 0,
+      "title": "Elapsed Hours",
+      "type": "number"
+    },
+    "views": {
+      "minimum": 0,
+      "title": "Views",
+      "type": "integer"
+    },
+    "completion_rate": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Completion Rate",
+      "type": "number"
+    },
+    "retention_5s": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Retention 5S",
+      "type": "number"
+    },
+    "interactions": {
+      "minimum": 0,
+      "title": "Interactions",
+      "type": "integer"
+    },
+    "new_followers": {
+      "minimum": 0,
+      "title": "New Followers",
+      "type": "integer"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Decision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "batch_id",
+    "video_id",
+    "persona_id",
+    "platform",
+    "elapsed_hours",
+    "views",
+    "completion_rate",
+    "retention_5s",
+    "interactions",
+    "new_followers"
+  ],
+  "title": "Metrics48hRecord",
+  "type": "object"
+}

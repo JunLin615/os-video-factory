@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "topic_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "c0",
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "pool_type": {
+      "enum": [
+        "evergreen",
+        "pulse"
+      ],
+      "title": "Pool Type",
+      "type": "string"
+    },
+    "claimed_by_persona": {
+      "anyOf": [
+        {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Claimed By Persona"
+    },
+    "fact_pack_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fact Pack Id"
+    }
+  },
+  "required": [
+    "topic_id",
+    "category",
+    "title",
+    "pool_type"
+  ],
+  "title": "TopicItem",
+  "type": "object"
+}

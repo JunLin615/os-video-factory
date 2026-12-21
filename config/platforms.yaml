@@ -1,0 +1,37 @@
+# safe_margin 是各边占画面宽/高的比例。微调范围以原始画面为基准，需保持数据区域完整。
+douyin:
+  aspect: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+  safe_margin: {top: 0.08, right: 0.15, bottom: 0.20, left: 0.06}
+  duration_s: [40, 90]
+  special_duration_s: [120, 180]
+  lufs: -14
+  variations: {scale: [1.0, 1.008], brightness: [-0.01, 0.01], audio_gain_db: [-0.2, 0.2]}
+  direction: 前三秒直接给结果或冲突，每五至八秒推进信息，避免寒暄、联系方式和外链
+  rate_pct: 6
+bilibili:
+  aspect: "16:9"
+  width: 1920
+  height: 1080
+  fps: 60
+  safe_margin: {top: 0.08, right: 0.05, bottom: 0.13, left: 0.05}
+  duration_s: [150, 360]
+  special_duration_s: [90, 180]
+  lufs: -16
+  variations: {scale: [1.0, 1.003], brightness: [-0.005, 0.005], audio_gain_db: [-0.1, 0.1]}
+  direction: 前十五秒说明问题和验证方法，保留复现步骤、单位、失败条件和物理边界
+  rate_pct: 0
+weixin_channels:
+  aspect: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+  safe_margin: {top: 0.10, right: 0.14, bottom: 0.21, left: 0.07}
+  duration_s: [60, 180]
+  special_duration_s: [60, 180]
+  lufs: -15
+  variations: {scale: [1.0, 1.005], brightness: [-0.008, 0.008], audio_gain_db: [-0.15, 0.15]}
+  direction: 前五秒点明工程问题，语态克制，交代良率、成本或研发价值，避免叫卖
+  rate_pct: -7

@@ -1,0 +1,8 @@
+# 运营初始值，可按积累的 48h 实绩修订。比率均为 0–1。
+min_views: 500
+viral_views: 50000
+viral_quality: 0.55
+top_count: 1
+weights: {completion: 0.35, retention: 0.25, interaction: 0.25, follower: 0.15}
+interaction_target: 0.10
+follower_target: 0.02

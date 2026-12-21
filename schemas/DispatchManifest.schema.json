@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "video_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Video Id",
+      "type": "string"
+    },
+    "persona_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Persona Id",
+      "type": "string"
+    },
+    "platform": {
+      "enum": [
+        "douyin",
+        "bilibili",
+        "weixin_channels"
+      ],
+      "title": "Platform",
+      "type": "string"
+    },
+    "video_path": {
+      "minLength": 1,
+      "title": "Video Path",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "tags": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Tags",
+      "type": "array"
+    },
+    "pinned_comment": {
+      "minLength": 1,
+      "title": "Pinned Comment",
+      "type": "string"
+    },
+    "publish_start": {
+      "format": "date-time",
+      "title": "Publish Start",
+      "type": "string"
+    },
+    "publish_end": {
+      "format": "date-time",
+      "title": "Publish End",
+      "type": "string"
+    },
+    "fingerprint_summary": {
+      "minLength": 1,
+      "title": "Fingerprint Summary",
+      "type": "string"
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sha256"
+    }
+  },
+  "required": [
+    "video_id",
+    "persona_id",
+    "platform",
+    "video_path",
+    "title",
+    "description",
+    "tags",
+    "pinned_comment",
+    "publish_start",
+    "publish_end",
+    "fingerprint_summary"
+  ],
+  "title": "DispatchManifest",
+  "type": "object"
+}

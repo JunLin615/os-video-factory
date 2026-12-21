@@ -1,0 +1,42 @@
+# 只存变量名。路由按顺序尝试，严禁跨层降级。
+retries: 2
+timeout_s: 60
+backoff_s: 0.5
+providers:
+  gemini:
+    tier: 1
+    api: gemini
+    model: gemini-3.5-flash
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    key_env: GEMINI_API_KEY
+  gpt-6.3-astra:
+    tier: 1
+    api: openai
+    model: gpt-6.3-astra
+    base_url: https://api.openai.com/v1
+    key_env: OPENAI_API_KEY
+  deepseek:
+    tier: 2
+    api: openai
+    model: deepseek-flash
+    base_url: https://api.deepseek.com
+    key_env: DEEPSEEK_API_KEY
+  minimax_m:
+    tier: 2
+    api: openai
+    model: MiniMax-M4
+    base_url: https://api.minimax.io/v1
+    key_env: MINIMAX_API_KEY
+aliases: {dsf: deepseek}
+routes:
+  script: [gemini, gpt-6.3-astra]
+  animation_code: [gpt-6.3-astra, gemini]
+  final_review: [gpt-6.3-astra, gemini]
+  visual_review: [gemini, gpt-6.3-astra]
+  fact_pack: [dsf, minimax_m]
+  dedup: [dsf, minimax_m]
+  topic_check: [dsf, minimax_m]
+  platform_copy: [minimax_m, dsf]
+  pronunciation: [dsf, minimax_m]
+  subtitles: [minimax_m, dsf]
+  metrics: [dsf, minimax_m]

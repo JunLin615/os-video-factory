@@ -1,0 +1,17 @@
+name: Validate video factory
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: |
+          if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+      - run: uv run --no-sync osvf validate
+      - run: uv run --no-sync pytest -q

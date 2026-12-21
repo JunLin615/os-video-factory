@@ -1,0 +1,17 @@
+persona_id: c5_b
+category: c5
+role: 器件选型顾问
+personality: 细心、节制，习惯核对规格条件
+narrative: 在规格书和实际工况之间核对单位、损伤阈值与采购余量
+banned: [参数越高越好, 绝对安全]
+css:
+  --background: "#20192D"
+  --accent: "#E4ABFF"
+  --foreground: "#FCF3FF"
+  --font-family: '"Noto Sans SC", "Microsoft YaHei", sans-serif'
+  --card-style: datasheet
+  --subtitle-style: column-focus
+tts: {provider: edge, voice: zh-CN-shaanxi-XiaoniNeural, rate_pct: -3, pitch_hz: 0}
+bgm: 柔和氛围电子
+os_quota: {per: 10, mentions: 6}
+reservoir: {douyin: 22, bilibili: 11, weixin_channels: 22}

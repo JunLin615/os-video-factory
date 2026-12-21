@@ -1,0 +1,252 @@
+"""osvf entry point. Diagnostics go to stderr, data to stdout."""
+
+import asyncio
+import json
+import subprocess
+from functools import wraps
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from core.assets.playwright_capture import capture_web
+from core.audio import create_provider
+from core.config import PLATFORMS, load_settings
+from core.dispatch import package_manifest, read_batch, save_batch, score_48h
+from core.llm_router import Router
+from core.llm_router.reservoir import reservoir_status
+from core.models import DispatchManifest, VideoScript, export_schemas
+from core.quality_gate import inspect_script, validate_archive
+from core.quality_gate.authoring import generate_script
+from core.quality_gate.topics import check_facts, claim_topic, load_topics
+from core.render.pipeline import run_pipeline
+from core.storage import load_environment, project_root, read_model
+from core.tools import check_environment
+
+app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
+
+
+def emit(value: object) -> None:
+    typer.echo(json.dumps(value, ensure_ascii=False, indent=2, default=str))
+
+
+def command(func):
+    @wraps(func)
+    def run(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except (ValueError, RuntimeError, OSError, ImportError, subprocess.SubprocessError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1) from None
+
+    return app.command(name=func.__name__.removesuffix("_cmd").replace("_", "-"))(run)
+
+
+@command
+def doctor(strict: bool = False):
+    """检查运行环境。密钥仅显示是否已设置，离线作业无需密钥。"""
+    root = project_root()
+    load_environment(root)
+    status = check_environment(root, load_settings(root).models)
+    emit(status)
+    if strict and not all(
+        status[k]
+        for k in (
+            "python_ok",
+            "node_ok",
+            "ffmpeg",
+            "ffprobe",
+            "playwright",
+            "hyperframes",
+            "chromium",
+            "edge_tts",
+        )
+    ):
+        raise typer.Exit(1)
+
+
+@command
+def validate():
+    """离线校验配置、分类认领、事实引用、近 30 天脚本和评级台账。"""
+    root = project_root()
+    settings = load_settings(root)
+    topics = load_topics(root, settings)
+    facts = check_facts(root, topics)
+    scripts = validate_archive(root, settings, topics)
+    batches = 0
+    for path in (root / "data/metrics").glob("*.json"):
+        records = read_batch(path)
+        if not records or any(
+            r.batch_id != path.stem or r.persona_id not in settings.personas or r.decision is None
+            for r in records
+        ):
+            raise ValueError(f"无效评级台账 {path}")
+        if len({r.video_id.casefold() for r in records}) != len(records):
+            raise ValueError(f"评级台账中有重复视频 {path}")
+        batches += 1
+    emit(
+        {
+            "ok": True,
+            "personas": len(settings.personas),
+            "platforms": len(settings.platforms),
+            "topics": len(topics),
+            "fact_packs": len(facts),
+            "scripts": scripts,
+            "batches": batches,
+        }
+    )
+
+
+@command
+def export_schemas_cmd(out: Path | None = None):
+    """导出 JSON Schema。"""
+    emit(export_schemas(out or project_root() / "schemas"))
+
+
+@command
+def reservoir_status_cmd(as_json: Annotated[bool, typer.Option("--json")] = False):
+    """统计完整、未过期且未发布的发片包。"""
+    root = project_root()
+    result = reservoir_status(root, load_settings(root))
+    if as_json:
+        emit(result)
+        return
+    typer.echo("IP       PLATFORM          AVAILABLE  TARGET  SHORTAGE")
+    for r in sorted(result["rows"], key=lambda r: -r["shortage"]):
+        typer.echo(
+            "{persona_id:<8} {platform:<17} {available:>9} {target:>7} {shortage:>9}".format(**r)
+        )
+    for path in result["invalid"]:
+        typer.echo(f"跳过无效包 {path}", err=True)
+
+
+@command
+def claim(topic_id: str, persona_id: str):
+    """原子认领选题。"""
+    root = project_root()
+    emit(claim_topic(root, load_settings(root), topic_id, persona_id).model_dump(mode="json"))
+
+
+@command
+def check_script(path: Path, archive: bool = False):
+    """执行离线双闸门。加 --archive 将合格脚本原子入库。"""
+    root = project_root()
+    result = inspect_script(
+        root, load_settings(root), read_model(path, VideoScript), archive=archive
+    )
+    emit(result.to_dict())
+    if not result.passed:
+        raise typer.Exit(1)
+
+
+@command
+def create_script(topic_id: str, platform: str, script_id: str):
+    """在线独立创作、审稿、重写并入库。"""
+    if platform not in PLATFORMS:
+        raise ValueError("未知平台")
+    root = project_root()
+    script = generate_script(
+        root,
+        load_settings(root),
+        Router(),
+        topic_id=topic_id,
+        platform=platform,
+        script_id=script_id,
+    )
+    emit(script.model_dump(mode="json"))
+
+
+@command
+def tts(path: Path, out: Annotated[Path, typer.Option("--out")]):
+    """质检后逐段合成语音和 timeline.json。"""
+    root = project_root()
+    settings = load_settings(root)
+    script = read_model(path, VideoScript)
+    result = inspect_script(root, settings, script)
+    if not result.passed:
+        emit(result.to_dict())
+        raise typer.Exit(1)
+    try:
+        timeline = asyncio.run(create_provider(script, settings).synthesize(script, out))
+    except Exception as exc:
+        raise RuntimeError(f"TTS 未完成 {type(exc).__name__}: {exc}") from exc
+    emit(
+        {
+            "audio": out / timeline.audio_path,
+            "timeline": out / "timeline.json",
+            "duration_ms": timeline.duration_ms,
+            "words": len(timeline.words),
+        }
+    )
+
+
+@command
+def render(
+    path: Path,
+    out: Annotated[Path, typer.Option("--out")],
+    bgm: Path | None = None,
+    dry_run: bool = False,
+    keep_project: bool = False,
+):
+    """从脚本生成 MP4、封面和关键帧。--dry-run 只生成估时工程。"""
+    emit(run_pipeline(path, out, bgm=bgm, dry_run=dry_run, keep_project=keep_project))
+
+
+@command
+def produce(
+    path: Path,
+    out: Annotated[Path, typer.Option("--out")],
+    bgm: Path | None = None,
+    dry_run: bool = False,
+    keep_project: bool = False,
+):
+    """质检并生成可携带的真人发片包，不执行平台发布。"""
+    emit(run_pipeline(path, out, produce=True, bgm=bgm, dry_run=dry_run, keep_project=keep_project))
+
+
+@command
+def capture_web_cmd(
+    url: str,
+    out: Annotated[Path, typer.Option("--out")],
+    platform: Annotated[str, typer.Option("--platform")],
+    scroll: Annotated[list[int] | None, typer.Option("--scroll")] = None,
+    highlight: str | None = None,
+    duration: float = 5.0,
+):
+    """按平台视口输出 PNG 或 MP4，可重复传 --scroll 指定纵向像素位置。"""
+    if platform not in PLATFORMS:
+        raise ValueError("未知平台")
+    profile = load_settings().platforms[platform]
+    emit(
+        {
+            "asset": capture_web(
+                url, out, profile, scroll=scroll, highlight=highlight, duration=duration
+            )
+        }
+    )
+
+
+@command
+def package(path: Path):
+    """以清单所在目录解析相对成片路径，生成真人发布包。"""
+    root = project_root()
+    if read_model(path, DispatchManifest).persona_id not in load_settings(root).personas:
+        raise ValueError("未知人设")
+    emit({"package": package_manifest(path, root / "dist")})
+
+
+@command
+def score_48h_cmd(path: Path, save: bool = True):
+    """对同批数据评级并写入 data/metrics，--no-save 只输出结果。"""
+    root = project_root()
+    settings = load_settings(root)
+    records = score_48h(read_batch(path), settings.scoring)
+    if any(r.persona_id not in settings.personas for r in records):
+        raise ValueError("未知人设")
+    if save:
+        save_batch(records, root / "data/metrics")
+    emit([r.model_dump(mode="json") for r in records])
+
+
+if __name__ == "__main__":
+    app()

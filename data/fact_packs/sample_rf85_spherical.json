@@ -1,0 +1,39 @@
+{
+  "fact_pack_id": "sample_rf85_spherical",
+  "topic_id": "rf85_spherical",
+  "subject": "Canon RF85mm F1.2 L USM（非 DS 版）",
+  "sources": [
+    {
+      "source_id": "canon_specs",
+      "title": "Canon RF L Lens Lineup",
+      "url": "https://personal.canon.jp/product/camera/rf/rf-lensworld/features/rf-lineup",
+      "locator": "RF85mm F1.2 L USM / 仕様 / 搭載テクノロジー"
+    },
+    {
+      "source_id": "canon_design",
+      "title": "Canon RF85mm F1.2 L USM 发布资料",
+      "url": "https://canon.jp/corporate/newsrelease/2019/2019-05/pr-rf85mm-f12-l-usm",
+      "locator": "2019-05-08 / 光学構成図"
+    }
+  ],
+  "parameters": [
+    {"name":"标称焦距","value":85,"unit":"mm","source_id":"canon_specs"},
+    {"name":"最大相对孔径对应的 F 数","value":1.2,"unit":"1","source_id":"canon_specs"},
+    {"name":"镜片数","value":13,"unit":"片","source_id":"canon_specs"},
+    {"name":"镜组数","value":9,"unit":"组","source_id":"canon_specs"},
+    {"name":"滤镜螺纹直径","value":82,"unit":"mm","source_id":"canon_specs"},
+    {"name":"最近对焦距离","value":0.85,"unit":"m","source_id":"canon_specs"},
+    {"name":"非球面类型","value":"研磨非球面","unit":"类别","source_id":"canon_specs"},
+    {"name":"全开入瞳直径估计","value":70.83,"unit":"mm","source_id":"canon_specs","derivation":"无穷远近轴定义 D = f / N = 85 / 1.2，保留两位小数"}
+  ],
+  "visual_leads": [
+    {"kind":"playwright","subject":"原厂镜组结构示意图与非球面位置","source_id":"canon_design"},
+    {"kind":"manim","subject":"同轴近轴光线与边缘光线的纵向球差概念图","source_id":"canon_specs"}
+  ],
+  "physical_bounds": [
+    "标称焦距与 F 数的舍入误差",
+    "滤镜螺纹直径、光阑实体直径与入瞳直径不可等同",
+    "球差示意仅用于几何光学原理说明",
+    "缺少曲率、厚度、玻璃色散和非球面系数，无法定量反推实物残余球差或 MTF"
+  ]
+}

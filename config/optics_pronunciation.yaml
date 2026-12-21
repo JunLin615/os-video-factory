@@ -1,0 +1,18 @@
+# 数字标调供 IndexTTS 等插件使用。Edge 只使用有明确文字读法的 spoken 项。
+光阑: {pinyin: "guang1 lan2"}
+像散: {pinyin: "xiang4 san4"}
+色差: {pinyin: "se4 cha1"}
+镀膜: {pinyin: "du4 mo2"}
+折射率: {pinyin: "zhe2 she4 lv4"}
+铷87: {pinyin: "ru2 ba1 shi2 qi1", spoken: 铷八十七}
+铷-87: {pinyin: "ru2 ba1 shi2 qi1", spoken: 铷八十七}
+干涉: {pinyin: "gan1 she4"}
+衍射: {pinyin: "yan3 she4"}
+准直: {pinyin: "zhun3 zhi2"}
+非球面: {pinyin: "fei1 qiu2 mian4"}
+球差: {pinyin: "qiu2 cha1"}
+孔径: {pinyin: "kong3 jing4"}
+焦距: {pinyin: "jiao1 ju4"}
+光栅: {pinyin: "guang1 shan1"}
+波长: {pinyin: "bo1 chang2"}
+数值孔径: {pinyin: "shu4 zhi2 kong3 jing4"}

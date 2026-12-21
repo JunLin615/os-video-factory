@@ -1,0 +1,47 @@
+{
+  "script_id": "demo_c3b_bilibili",
+  "topic_id": "rf85_test_protocol",
+  "persona_id": "c3_b",
+  "platform": "bilibili",
+  "subject": "CANON  /  RF85mm F1.2 L USM",
+  "hook": "边角发软\n就怪球差吗",
+  "cover_note":"同一块图卡，换两个对焦点",
+  "title": "RF85 全开边角发软？先做两轮对焦，再谈球差",
+  "description": "RF85 开到 F1.2，右上角发软，换个焦点能救回来吗？从近到远扫焦，记下中心和四角最清晰的帧号。左右错开先校平图卡，四角相对中心同向偏移再查场曲。",
+  "tags": ["镜头测试", "光学", "对焦", "佳能RF85"],
+  "pinned_comment": "把中心最清晰的那帧记作 0。四角各自最清晰的帧比它早几帧、晚几帧？带上拍摄距离和扫焦步长，一起比比。",
+  "segments": [
+    {
+      "segment_id":"question","narration":"拍图卡，中心清楚，右上角发软。就凭这一张，能怪球差吗？我会把焦点挪到右上角，再拍一张。",
+      "visual_type":"hyperframes_motion","motion":"optical_ray_diagram","visual_instruction":"区分轴上、离轴两束光和焦面。",
+      "headline":"同一张图卡，先换个对焦点","annotation":"固定机位，中心和右上角各合焦一次","duration_ms":8400,"emotion":"质疑",
+      "metrics":[{"label":"镜头规格","value":"85 mm / F1.2"},{"label":"RF85 光学结构","value":"9 组 13 片"},{"label":"对焦点","value":"中心 → 右上角"}]
+    },
+    {
+      "segment_id":"protocol","narration":"架稳相机，靶纸贴平。全开光圈，锁住曝光。焦点从近往远，一小步一小步地扫过去。",
+      "visual_type":"hyperframes_motion","motion":"spec_comparison","visual_instruction":"标出五个记录区域和扫焦方向。",
+      "headline":"锁住曝光，单向扫焦","annotation":"让图卡平行于传感器，保持扫焦步长一致","duration_ms":7400,"emotion":"细致",
+      "indicators":[{"label":"全开光圈","value":"F1.2"},{"label":"扫焦方向","value":"近 → 远"},{"label":"每个焦位","value":1,"unit":"张原图"}],
+      "metrics":[{"label":"记录区域","value":5,"unit":"处","full_scale":5},{"label":"画面中心","value":1,"unit":"处","full_scale":5},{"label":"画面四角","value":4,"unit":"处","full_scale":5}]
+    },
+    {
+      "segment_id":"tilt","narration":"把五处最清楚的帧号都记下来。要是左边先清楚，右边后清楚，先查图卡有没有摆斜。",
+      "visual_type":"hyperframes_motion","motion":"optical_ray_diagram","visual_instruction":"分离最佳焦位偏移与分辨率下降。",
+      "headline":"左边先清楚，右边后清楚？","annotation":"以中心最清晰的帧为零点，记下四角各自提前或滞后的帧数","duration_ms":7800,"emotion":"谨慎",
+      "metrics":[{"label":"中心最佳焦位","value":"记作 0 帧"},{"label":"左右焦位错开","value":"先查图卡倾斜"},{"label":"校平后复扫","value":"近 → 远"}]
+    },
+    {
+      "segment_id":"evidence","narration":"怎么看清晰度？看黑白条纹的反差。拿理想圆孔举例，频率到截止值的一半，反差还剩约四成。",
+      "visual_type":"hyperframes_motion","motion":"metric_chart","f_number":1.2,"visual_instruction":"标出理想圆孔在绿光截止频率一半处的调制传递值。",
+      "headline":"条纹越密，反差还剩几成？","annotation":"理想圆孔　F1.2　正弦条纹的成像反差除以原始反差，得到 MTF","duration_ms":7400,"emotion":"解释",
+      "metrics":[{"label":"550 nm 衍射截止","value":1515,"unit":"lp/mm"},{"label":"截止频率的一半","value":758,"unit":"lp/mm"},{"label":"此处 MTF","value":"0.391"}]
+    },
+    {
+      "segment_id":"boundary","narration":"重新合焦，右上角清楚了吗？如果四角都比中心更早合焦，或都更晚，优先查场曲。",
+      "visual_type":"hyperframes_motion","motion":"spec_comparison","visual_instruction":"给出同一局部前后对照条件。",
+      "headline":"重新合焦，右上角能追回多少细节？","annotation":"校平图卡后，用同一块裁切区域对比两张原图，再逐角复核","duration_ms":7100,"emotion":"追问",
+      "indicators":[{"label":"复核区域","value":"右上角"},{"label":"对比四角焦位","value":"都早或都晚？"},{"label":"若同向偏移","value":"优先查场曲"}],
+      "metrics":[{"label":"对照 A","value":"中心合焦"},{"label":"对照 B","value":"右上角合焦"},{"label":"裁切倍率","value":"100%"}]
+    }
+  ]
+}

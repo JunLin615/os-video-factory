@@ -1,0 +1,191 @@
+"""Write self-contained, locally seekable HyperFrames 0.10.52 projects."""
+
+import json
+import math
+import re
+import shutil
+from dataclasses import dataclass
+from html import escape
+from pathlib import Path
+from string import Template
+
+from core.assets.base import AssetBundle
+from core.config import PlatformProfile, Settings
+from core.models import AudioTimeline, Shot, VideoScript
+from core.render.graphics import chart, comparison, display, ray_diagram
+from core.render.subtitles import caption_pages
+from core.storage import project_root
+
+TEMPLATES = Path(__file__).with_name("templates")
+
+
+@dataclass(frozen=True)
+class Composition:
+    project: Path
+    cover: Path
+    times: list[tuple[int, int]]
+    duration: float
+
+
+def safe_insets(profile: PlatformProfile) -> dict[str, int]:
+    vertical = profile.aspect == "9:16"
+    m = profile.safe_margin
+    pad = 14  # protect even after the configured micro-zoom
+    return {
+        "t": math.ceil(profile.height * m.top) + pad,
+        "r": math.ceil(profile.width * max(m.right, 0.15 if vertical else 0)) + pad,
+        "b": math.ceil(profile.height * max(m.bottom, 0.20 if vertical else 0)) + pad,
+        "l": math.ceil(profile.width * m.left) + pad,
+    }
+
+
+def _runtime(folder: Path) -> tuple[str, str]:
+    modules = project_root() / "node_modules"
+    vendor = modules / "hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js"
+    gsap = "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"
+    if vendor.is_file():
+        shutil.copyfile(vendor, folder / vendor.name)
+        gsap = vendor.name
+    font = modules / "@fontsource-variable/noto-sans-sc"
+    if (font / "index.css").is_file():
+        shutil.copytree(font / "files", folder / "files", dirs_exist_ok=True)
+        return gsap, (font / "index.css").read_text(encoding="utf-8")
+    return gsap, '@font-face{font-family:"Noto Sans SC Variable";src:local("Noto Sans SC")}'
+
+
+def _hook(script: VideoScript) -> str:
+    return (
+        script.hook
+        or script.segments[0].headline
+        or re.split(r"[，。！？]", script.segments[0].narration)[0][:14]
+    )
+
+
+def _stage(
+    shot: Shot, i: int, start: int, end: int, folder: Path, asset: AssetBundle | None
+) -> str:
+    if asset:
+        filename = f"media-{i:03d}{asset.path.suffix.lower()}"
+        shutil.copyfile(asset.path, folder / filename)
+        if asset.kind == "video":
+            media = (
+                f'<video id="footage-{i}" class="clip" data-start="{start / 1000:.3f}" '
+                f'data-duration="{(end - start) / 1000:.3f}" data-track-index="1" '
+                f'src="{filename}" muted playsinline preload="auto"></video>'
+            )
+        else:
+            media = f'<img src="{filename}" alt="">'
+        return f'<div class="media">{media}<b>{escape(asset.credit)}</b></div>'
+    if shot.motion == "media_showcase" or shot.visual_type != "hyperframes_motion":
+        raise ValueError(f"分镜缺少外部素材 {shot.segment_id}")
+    if shot.motion == "metric_chart":
+        return chart(shot.f_number)
+    if shot.motion == "spec_comparison":
+        return comparison(shot)
+    return ray_diagram(str(i))
+
+
+def _metrics(shot: Shot, portrait: bool) -> str:
+    cards = []
+    for m in (shot.indicators or shot.metrics)[: 2 if portrait else 4]:
+        cards.append(
+            f'<div class="metric"><small>{escape(m.label)}</small>'
+            f"<strong>{escape(display(m))}<i>{escape(m.unit)}</i></strong></div>"
+        )
+    return '<aside class="metrics">' + "".join(cards) + "</aside>"
+
+
+def _as_json(data) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def compose(
+    script: VideoScript,
+    timeline: AudioTimeline,
+    settings: Settings,
+    directory: Path,
+    assets: dict[str, AssetBundle] | None = None,
+) -> Composition:
+    if script.script_id != timeline.script_id or (
+        [s.segment_id for s in script.segments] != [s.segment_id for s in timeline.segments]
+    ):
+        raise ValueError("音频时间轴与脚本不匹配")
+    profile = settings.platforms[script.platform]
+    persona = settings.personas[script.persona_id]
+    portrait = profile.aspect == "9:16"
+    css = persona.css.copy()
+    if any(re.search(r"[{};<>]", k + v) for k, v in css.items()):
+        raise ValueError("非法 CSS 变量")
+    css["--font-family"] = css["--font-family"].replace(
+        "sans-serif", '"Noto Sans SC Variable","PingFang SC","Noto Sans CJK SC",sans-serif'
+    )
+    css.update({"--w": f"{profile.width}px", "--h": f"{profile.height}px"})
+    css.update({f"--{k}": f"{v}px" for k, v in safe_insets(profile).items()})
+    layout = "portrait" if portrait else "landscape"
+    if int(css["--background"][1:3], 16) > 160:
+        layout += " light"
+    tokens = "".join(f"{k}:{v};" for k, v in css.items())
+    local = [name.strip(' "').strip("'") for name in css["--font-family"].split(",")]
+    faces = "".join(
+        f'@font-face{{font-family:"{name}";src:local("{name}")}}'
+        for name in [*local, "Consolas", "Georgia"]
+        if name not in {"Noto Sans SC Variable", "sans-serif", "serif", "monospace"}
+    )
+    template = Template((TEMPLATES / "index.html").read_text(encoding="utf-8"))
+    project, cover = directory / "composition", directory / "cover"
+    project.mkdir(parents=True, exist_ok=True)
+    cover.mkdir(parents=True, exist_ok=True)
+    starts = [s.start_ms for s in timeline.segments]
+    starts[0] = 0
+    times = list(zip(starts, [*starts[1:], timeline.duration_ms], strict=True))
+    scenes, progress = [], []
+    for i, (shot, (start, end)) in enumerate(zip(script.segments, times, strict=True)):
+        art = _stage(shot, i, start, end, project, (assets or {}).get(shot.segment_id))
+        headline = escape(shot.headline or shot.visual_instruction[:16])
+        note = escape(shot.annotation or shot.visual_instruction)
+        frames = _metrics(shot, portrait)
+        extra = "" if shot.metrics or shot.indicators else " no-metrics"
+        scenes.append(f"""
+        <section class="scene{extra}" id="shot-{i}">
+          <div class="heading"><span class="number">{i + 1:02d} / {len(times):02d}</span>
+          <h1>{headline}</h1></div>
+          <div class="stage {shot.motion or "optical_ray_diagram"}">{art}</div>
+          {frames}<div class="note">{note}</div>
+        </section>""")
+        progress.append(f'<i style="flex:{end - start}"><b></b></i>')
+    hook = _hook(script)
+    mid = hook.index("\n") if "\n" in hook else (len(hook) + 1) // 2
+    title = escape(hook[:mid]) + "<br>" + escape(hook[mid:]) if len(hook) > 6 else escape(hook)
+    cover_scene = (
+        f'<section class="scene"><div class="heading"><h1>{title}</h1></div>'
+        f'<div class="stage">{ray_diagram("cover")}</div>'
+        f'<div class="note">{escape(script.cover_note or script.title or persona.role)}</div>'
+        "</section>"
+    )
+    for folder, still in ((project, False), (cover, True)):
+        gsap, font = _runtime(folder)
+        html = template.substitute(
+            width=profile.width,
+            height=profile.height,
+            fps=profile.fps,
+            duration="3.000" if still else f"{timeline.duration_ms / 1000:.3f}",
+            title=escape(script.title or hook),
+            tokens=tokens,
+            gsap=gsap,
+            font=faces + font,
+            skin=escape(css["--card-style"]),
+            substyle=escape(css["--subtitle-style"]),
+            css=(TEMPLATES / "optics.css").read_text(encoding="utf-8"),
+            js=(TEMPLATES / "timeline.js").read_text(encoding="utf-8"),
+            layout=layout + (" cover" if still else ""),
+            role=escape(persona.role),
+            subject=escape(script.subject or script.topic_id),
+            scenes=cover_scene if still else "".join(scenes),
+            progress="" if still else '<div id="progress">' + "".join(progress) + "</div>",
+            captions="" if still else '<div id="captions"></div>',
+            pages="[]" if still else _as_json(caption_pages(timeline, portrait)),
+            times="[[0,3000]]" if still else _as_json(times),
+            cover=_as_json(still),
+        )
+        (folder / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    return Composition(project, cover, times, timeline.duration_ms / 1000)

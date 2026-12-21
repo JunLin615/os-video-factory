@@ -1,0 +1,17 @@
+{
+  "fact_pack_id":"rf85_test_conditions",
+  "topic_id":"rf85_test_protocol",
+  "subject":"Canon RF85mm F1.2 L USM（非 DS 版）",
+  "sources":[
+    {"source_id":"canon_specs","title":"Canon RF L Lens Lineup","url":"https://personal.canon.jp/product/camera/rf/rf-lensworld/features/rf-lineup","locator":"RF85mm F1.2 L USM / 仕様 / 搭載テクノロジー"}
+  ],
+  "parameters":[
+    {"name":"最近对焦距离","value":0.85,"unit":"m","source_id":"canon_specs"},
+    {"name":"镜片数","value":13,"unit":"片","source_id":"canon_specs"},
+    {"name":"镜组数","value":9,"unit":"组","source_id":"canon_specs"},
+    {"name":"最大相对孔径对应的 F 数","value":1.2,"unit":"1","source_id":"canon_specs"},
+    {"name":"非球面类型","value":"研磨非球面","unit":"类别","source_id":"canon_specs"}
+  ],
+  "visual_leads":[{"kind":"hyperframes_motion","subject":"近轴焦面与离轴焦点示意","source_id":"canon_specs"}],
+  "physical_bounds":["原始规格摘自 sample_rf85_spherical","无实拍样张或实测 MTF","缺少处方数据，不能由公开结构推断残余球差"]
+}

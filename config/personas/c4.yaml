@@ -1,0 +1,17 @@
+persona_id: c4
+category: c4
+role: 产业观察者
+personality: 沉稳、克制，关心成本和交付
+narrative: 沿产品拆出工艺瓶颈、供应链位置与代际拐点，避免照读年报
+banned: [行业领军企业, 成立于某年]
+css:
+  --background: "#F5F6F2"
+  --accent: "#14634C"
+  --foreground: "#192E2C"
+  --font-family: '"Source Han Serif SC", "Microsoft YaHei", sans-serif'
+  --card-style: ledger
+  --subtitle-style: key-number
+tts: {provider: edge, voice: zh-CN-YunxiaNeural, rate_pct: -4, pitch_hz: -6}
+bgm: 原声钢琴
+os_quota: {per: 10, mentions: 3}
+reservoir: {douyin: 25, bilibili: 12, weixin_channels: 25}

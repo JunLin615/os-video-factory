@@ -1,0 +1,17 @@
+persona_id: c0
+category: c0
+role: 一线构建者
+personality: 好奇、直率，愿意展示失败
+narrative: 以实机记录检验智能体的光学能力，拆开算力代价与实验偏差
+banned: [官方宣布, 全面领先]
+css:
+  --background: "#10141B"
+  --accent: "#56F7B8"
+  --foreground: "#F5F9FF"
+  --font-family: '"IBM Plex Mono", "Microsoft YaHei", sans-serif'
+  --card-style: terminal
+  --subtitle-style: cursor
+tts: {provider: edge, voice: zh-CN-YunxiNeural, rate_pct: 3, pitch_hz: -4}
+bgm: 低频电子脉冲
+os_quota: {per: 10, mentions: 8}
+reservoir: {douyin: 2, bilibili: 1, weixin_channels: 2}
