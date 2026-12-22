@@ -3,11 +3,75 @@
   "$defs": {
     "AssetRequest": {
       "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ]
+        },
+        {
+          "properties": {
+            "library_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "library_id"
+          ]
+        },
+        {
+          "properties": {
+            "shoot": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "shoot"
+          ]
+        }
+      ],
       "properties": {
         "source": {
-          "minLength": 1,
-          "title": "Source",
-          "type": "string"
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "library_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Library Id"
+        },
+        "shoot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpticsShoot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "highlight": {
           "anyOf": [
@@ -36,9 +100,6 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "source"
-      ],
       "title": "AssetRequest",
       "type": "object"
     },
@@ -98,6 +159,115 @@
         "value"
       ],
       "title": "Metric",
+      "type": "object"
+    },
+    "OpticsShoot": {
+      "additionalProperties": false,
+      "description": "Only data accepted by the local camera. The factory owns execution and output.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "lens",
+            "beam",
+            "dmd"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input"
+        },
+        "mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "wide",
+            "tall",
+            "square"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "theme": {
+          "default": "light",
+          "enum": [
+            "dark",
+            "light"
+          ],
+          "title": "Theme",
+          "type": "string"
+        },
+        "start": {
+          "default": 0,
+          "exclusiveMaximum": 3600,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "take": {
+          "anyOf": [
+            {
+              "maximum": 120,
+              "minimum": 0.1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Take"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section"
+        },
+        "sources": {
+          "items": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "still_frame": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 3600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Still Frame"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "OpticsShoot",
       "type": "object"
     },
     "Shot": {

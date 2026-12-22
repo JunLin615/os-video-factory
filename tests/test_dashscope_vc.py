@@ -93,6 +93,37 @@ def test_missing_voice_or_key_is_offline(workspace, monkeypatch, script, setting
     assert not (workspace / "out").exists()
 
 
+@pytest.mark.parametrize(
+    "pct,rate", [(-50, 0.5), (-15, 0.85), (0, None), (26, 1.26), (100, 2.0)]
+)
+def test_vc_persona_rate_only(workspace, monkeypatch, script, settings, pct, rate):
+    script.persona_id = "c2"
+    voice = settings.personas["c2"].tts
+    assert (voice.provider, voice.voice, voice.rate_pct) == ("dashscope_vc", "env:C2_VOICE_ID", 0)
+    settings.personas["c2"].tts = Voice(**{**voice.model_dump(), "rate_pct": pct})
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("C2_VOICE_ID", "test-voice")
+    posts = []
+
+    def handler(req):
+        posts.append(json.loads(req.content))
+        data = base64.b64encode(stereo_wav(9600)).decode()
+        return httpx.Response(200, json={"output": {"audio": {"data": data}}})
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
+    )
+    asyncio.run(create_provider(script, settings).synthesize(script, workspace / "audio"))
+    assert len(posts) == 2
+    for body in posts:
+        assert "rate" not in body["input"]
+        assert body["input"]["voice"] == "test-voice"
+        if rate is None:
+            assert "parameters" not in body
+        else:
+            assert body["parameters"] == {"rate": rate}
+
+
 @pytest.mark.parametrize("direct", [False, True])
 def test_synthesis_captions_and_sample_clock(workspace, monkeypatch, settings, script, direct):
     script.persona_id = "c0"

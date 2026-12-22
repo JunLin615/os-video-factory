@@ -12,6 +12,7 @@ from string import Template
 from core.assets.base import AssetBundle
 from core.config import PlatformProfile, Settings
 from core.models import AudioTimeline, Shot, VideoScript
+from core.render.footage import prepare_video
 from core.render.graphics import chart, comparison, display, ray_diagram, vignetting_diagram
 from core.render.subtitles import caption_pages
 from core.storage import project_root
@@ -62,20 +63,22 @@ def _hook(script: VideoScript) -> str:
 
 
 def _stage(
-    shot: Shot, i: int, start: int, end: int, folder: Path, asset: AssetBundle | None
+    shot: Shot, i: int, start: int, end: int, folder: Path, asset: AssetBundle | None, fps: int
 ) -> str:
     if asset:
         filename = f"media-{i:03d}{asset.path.suffix.lower()}"
-        shutil.copyfile(asset.path, folder / filename)
         if asset.kind == "video":
+            path, timing = prepare_video(asset.path, folder / filename, (end - start) / 1000, fps)
             media = (
                 f'<video id="footage-{i}" class="clip" data-start="{start / 1000:.3f}" '
                 f'data-duration="{(end - start) / 1000:.3f}" data-track-index="1" '
-                f'src="{filename}" muted playsinline preload="auto"></video>'
+                f'src="{path.name}" {timing} muted data-volume="0" '
+                'playsinline preload="auto"></video>'
             )
         else:
+            shutil.copyfile(asset.path, folder / filename)
             media = f'<img src="{filename}" alt="">'
-        return f'<div class="media">{media}<b>{escape(asset.credit)}</b></div>'
+        return f'<div class="media">{media}</div>'
     if shot.motion == "media_showcase" or shot.visual_type != "hyperframes_motion":
         raise ValueError(f"分镜缺少外部素材 {shot.segment_id}")
     if shot.motion == "metric_chart":
@@ -142,16 +145,21 @@ def compose(
     times = list(zip(starts, [*starts[1:], timeline.duration_ms], strict=True))
     scenes, progress = [], []
     for i, (shot, (start, end)) in enumerate(zip(script.segments, times, strict=True)):
-        art = _stage(shot, i, start, end, project, (assets or {}).get(shot.segment_id))
+        asset = (assets or {}).get(shot.segment_id)
+        art = _stage(shot, i, start, end, project, asset, profile.fps)
         headline = escape(shot.headline or shot.visual_instruction[:16])
         note = escape(shot.annotation or shot.visual_instruction)
         frames = _metrics(shot, portrait)
         extra = "" if shot.metrics or shot.indicators else " no-metrics"
+        if asset:
+            extra += " showcase"
+            note = f'<span>{note}</span><b class="credit">{escape(asset.credit)}</b>'
+        motion = "media_showcase" if asset else shot.motion or "optical_ray_diagram"
         scenes.append(f"""
         <section class="scene{extra}" id="shot-{i}">
           <div class="heading"><span class="number">{i + 1:02d} / {len(times):02d}</span>
           <h1>{headline}</h1></div>
-          <div class="stage {shot.motion or "optical_ray_diagram"}">{art}</div>
+          <div class="stage {motion}">{art}</div>
           {frames}<div class="note">{note}</div>
         </section>""")
         progress.append(f'<i style="flex:{end - start}"><b></b></i>')

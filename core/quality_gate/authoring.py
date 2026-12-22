@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pydantic import Field, StrictBool, TypeAdapter, ValidationError
 
+from core.assets.optics import catalog
 from core.config import Settings
 from core.llm_router import Router
 from core.models import Contract, Id, Motion, Platform, Shot, Text, VideoScript
@@ -67,7 +68,15 @@ def _storyboard(router: Router, context: dict, narration: str, feedback: list[st
         "HyperFrames 内置动效用 hyperframes_motion，光路用 optical_ray_diagram，"
         "其中前组遮挡与边角暗角示意用 ray_view=vignetting，"
         "理想圆孔衍射曲线用 metric_chart 并给出 f_number，规格对照用 spec_comparison 和 metrics。"
-        "只有展示事实来源网页才用 media_showcase，搭配 playwright 和原始来源 URL。"
+        "展示事实来源网页用 media_showcase，搭配 playwright 和原始来源 URL。"
+        "光学分镜尽量固定参照物，做两态对照，如明场→斜照、单路→合束、完整→拆解、微镜开态→关态。"
+        "复杂系统先局部再全景。镜片按真实剖面还原真曲面，不用玻璃圆柱代替。"
+        "横竖屏独立构图，横屏沿光轴展开，竖屏让入射与出射沿长边分布，留出标题和字幕安全区。"
+        "有匹配工程时用 visual_type=os_optics、motion=media_showcase，指标卡可省略。"
+        "预拍母片从 optics_library_ids 按题材和画幅选择 asset.library_id。"
+        "需要新机位时从 optics_cameras 选择 asset.shoot.kind，mode=auto 跟随平台。"
+        "lens 拍镜头，beam 拍光路，可用 sources 指定光源，dmd 用 start 选择 [0,16) 秒内的起点。"
+        "现拍时长由实际语音决定。两种来源只选其一，不填本机路径、命令或时长参数。"
         "不得虚构素材或实测数据。只返回符合契约的 JSON。",
         "context": context,
         "narration": narration,
@@ -80,6 +89,17 @@ def _storyboard(router: Router, context: dict, narration: str, feedback: list[st
         raise ValueError("分镜改动了定稿，须逐字切分并保留标点和空格")
     sources = {source["url"] for source in context["facts"]["sources"]}
     for shot in draft.segments:
+        if shot.motion == "media_showcase" and shot.visual_type == "os_optics":
+            asset = shot.asset
+            if not asset or asset.source:
+                raise ValueError("光学分镜须指定 asset.library_id 或 asset.shoot")
+            if asset.library_id and asset.library_id not in context.get("optics_library_ids", []):
+                raise ValueError("须选择清单中已有的光学素材 ID")
+            if asset.shoot and (
+                asset.shoot.input or asset.shoot.kind not in context.get("optics_cameras", [])
+            ):
+                raise ValueError("自动分镜只允许本机可用的内置光学机位，禁止指定 input")
+            continue
         if not (shot.metrics or shot.indicators) or (
             shot.motion == "spec_comparison" and not shot.metrics
         ):
@@ -141,6 +161,14 @@ def generate_script(
         "facts": facts.model_dump(mode="json"),
         "banned_phrases": banned,
     }
+    # Expose only public-facing asset IDs, never the local recipes or engineering paths.
+    toolkit = root / "os_optics_media"
+    context["optics_cameras"] = ["lens", "beam", "dmd"] if (toolkit / "shoot.py").is_file() else []
+    context["optics_library_ids"] = []
+    if (toolkit / "artifacts/library/catalog.json").is_file():
+        context["optics_library_ids"] = [
+            key for key in catalog(root) if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", key)
+        ]
     feedback = []
     narration = None
     for _ in range(attempts):

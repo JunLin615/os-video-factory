@@ -168,6 +168,9 @@ class DashScopeVCProvider(TTSProvider):
                         "language_type": self.voice.language,
                     },
                 }
+                if self.voice.rate_pct:
+                    rate = round(max(0.5, min(2.0, 1.0 + self.voice.rate_pct / 100.0)), 2)
+                    payload["parameters"] = {"rate": rate}
                 try:
                     response = await client.post(base + SPEECH_PATH, headers=headers, json=payload)
                     audio = await _audio_bytes(client, _output(response))

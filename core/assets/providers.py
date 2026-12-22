@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from core.assets.base import AssetBundle, AssetContext, AssetProvider
+from core.assets.optics import library_path, shoot
 from core.assets.playwright_capture import capture_web
 from core.config import PlatformProfile
 from core.models import AudioTimeline, Shot, VideoScript
@@ -12,7 +13,7 @@ class LocalBrollProvider(AssetProvider):
     credit = "B-ROLL"
 
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
-        if not shot.asset:
+        if not shot.asset or not shot.asset.source:
             raise ValueError(f"{shot.segment_id} 需要 asset.source")
         return AssetBundle.open(context.base / shot.asset.source, self.credit)
 
@@ -22,10 +23,18 @@ class OsOpticsAssetProvider(LocalBrollProvider):
 
     def __init__(self, export_command: Sequence[str] = ()):
         # Only trusted caller code can opt in to execution, never a JSON or LLM draft.
+        if isinstance(export_command, (str, bytes)):
+            raise ValueError("不允许传入命令字符串")
         self.command = tuple(export_command)
 
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
+        if shot.asset and shot.asset.library_id:
+            return AssetBundle.open(library_path(shot.asset.library_id), self.credit)
+        if shot.asset and shot.asset.shoot:
+            return AssetBundle.open(shoot(shot.asset.shoot, context), self.credit)
         if not self.command:
+            if not shot.asset:
+                raise ValueError(f"{shot.segment_id} 需要 asset.source、library_id 或 shoot")
             return super().prepare(shot, context)
         context.output.mkdir(parents=True, exist_ok=True)
         target = (context.output / f"{shot.segment_id}.png").resolve()
@@ -43,7 +52,7 @@ class ManimAssetProvider(LocalBrollProvider):
 class PlaywrightAssetProvider(AssetProvider):
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
         asset = shot.asset
-        if not asset:
+        if not asset or not asset.source:
             raise ValueError(f"{shot.segment_id} 需要网页地址")
         ext = ".mp4" if asset.record else ".png"
         source = asset.source
@@ -90,6 +99,7 @@ def prepare_assets(
             if i + 1 < len(timeline.segments)
             else timeline.duration_ms
         )
-        context = AssetContext(base, output, profile, end - timeline.segments[i].start_ms)
+        start = timeline.segments[i].start_ms if i else 0
+        context = AssetContext(base, output, profile, end - start)
         assets[shot.segment_id] = PROVIDERS[shot.visual_type].prepare(shot, context)
     return assets

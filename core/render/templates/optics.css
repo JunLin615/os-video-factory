@@ -39,10 +39,8 @@ h1 { font-size:65px; font-weight:800; letter-spacing:1px; line-height:1.24; whit
 .stage svg { position:absolute; inset:0; overflow:visible; font-weight:600 }
 .landscape .stage:not(.optical_ray_diagram) svg:not(:has(circle[r="185"])) { transform:scaleX(1.14) }
 .cover.landscape .stage svg { transform:none !important }
-.media { position:absolute; inset:2%; overflow:hidden; box-shadow:0 0 34px var(--hair) }
-.media img,.media video { position:absolute; width:100%; height:100%; object-fit:contain }
-.media b { position:absolute; top:0; right:0; padding:10px 16px; font-size:22px;
-  background:var(--background); color:var(--accent); border-bottom:2px solid var(--accent) }
+.media { position:absolute; inset:0; overflow:hidden }
+.media img,.media video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
 .metrics { display:flex; flex-direction:column; gap:18px; min-width:0; min-height:0 }
 .metric { flex:1; display:flex; flex-direction:column; justify-content:center; min-width:0;
   background:color-mix(in srgb,var(--accent) 5%,var(--background));
@@ -97,6 +95,40 @@ h1 { font-size:65px; font-weight:800; letter-spacing:1px; line-height:1.24; whit
 [data-subtitles="cursor"] .live,[data-subtitles="column-focus"] .live { background:var(--accent); color:var(--background) }
 [data-subtitles="step-marker"] .live,[data-subtitles="key-number"] .live { box-shadow:inset 0 -9px var(--hair) }
 [data-subtitles="figure-index"] .live { font-weight:900 }
+/* Give footage a continuous, uncropped aperture. All labels live outside the picture. */
+#safe .stage.media_showcase { border:0; border-radius:0; background:var(--glass) }
+.media_showcase::before,.media_showcase::after,.showcase .note::before { display:none }
+.showcase .note { display:flex; align-items:center; gap:18px; min-width:0 }
+.showcase .credit { color:var(--accent); font:600 28px/1.3 Consolas,monospace;
+  letter-spacing:1px; white-space:nowrap; text-transform:uppercase }
+.portrait .scene.showcase { top:6.3%; bottom:17.8%; row-gap:8px;
+  grid-template-rows:84px minmax(0,1fr) 44px 88px }
+.portrait .scene.showcase.no-metrics { grid-template-rows:84px minmax(0,1fr) 44px }
+.portrait .showcase h1 { font-size:57px }
+.portrait .showcase .note { justify-content:space-between }
+.portrait .showcase .metric { flex-direction:row; align-items:center; gap:12px; padding:0 12px }
+.portrait .showcase .metric strong { font-size:36px }
+.portrait #safe:has(.showcase.active) #captions { inset:83% 1% 1.6%; font-size:61px }
+.landscape .scene.showcase { grid-template-columns:65% minmax(0,1fr); column-gap:3%;
+  grid-template-rows:auto auto minmax(0,1fr); row-gap:20px }
+.landscape .scene.showcase.no-metrics { grid-template-rows:1fr 1fr }
+.landscape .scene.showcase .stage { grid-row:1/-1; grid-column:1 }
+.landscape .showcase .heading,.landscape .showcase .note { grid-column:2;
+  flex-direction:column; align-items:flex-start; gap:14px }
+.landscape .showcase .heading { align-self:end }
+.landscape .showcase .note { grid-row:2; align-self:start; font-size:28px }
+.landscape .showcase h1 { font-size:55px }
+.landscape .showcase .metrics { grid-column:2; grid-row:3; gap:10px }
+.landscape .showcase .metric { flex-direction:row; align-items:center; justify-content:space-between;
+  padding:0 16px; gap:12px }
+.landscape .showcase .metric strong { font-size:42px }
+.landscape .scene.showcase.square { grid-template-columns:minmax(0,1fr) 36% minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr); column-gap:2.5% }
+.landscape .scene.showcase.square .stage { grid-column:2 }
+.landscape .showcase.square .heading { grid-column:1; grid-row:1/-1; align-self:center }
+.landscape .showcase.square .note { grid-column:3; grid-row:1 }
+.landscape .showcase.square.no-metrics .note { grid-row:1/-1; align-self:center }
+.landscape .showcase.square .metrics { grid-column:3; grid-row:2 }
 .cover .scene { visibility:visible; bottom:3%; display:flex; flex-direction:column; gap:4% }
 .cover .heading { flex:0 0 26%; justify-content:center; flex-direction:column; gap:0 }
 .cover h1 { font-size:118px; text-align:center; line-height:1.18 }

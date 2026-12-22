@@ -2,7 +2,7 @@ const tracks = Array.from(document.querySelectorAll(".scene")).map(node => ({
   node, paths:node.querySelectorAll(".draw,.bar"), beats:node.querySelectorAll(".pulse"),
   waves:node.querySelectorAll(".wave"),
   reveal:node.querySelectorAll(".reveal"), metrics:node.querySelectorAll(".metric"),
-  media:node.querySelector(".media > :first-child")
+  showcase:node.classList.contains("showcase")
 }));
 const fills = [...document.querySelectorAll("#progress b")];
 const captions = document.getElementById("captions");
@@ -47,15 +47,25 @@ function fit(el,width) {
 function layout() {
   const subject = document.querySelector(".subject");
   fit(subject,subject.parentElement.clientWidth - subject.previousElementSibling.offsetWidth - 26);
-  for (const {node} of tracks) {
+  for (const {node,showcase} of tracks) {
+    const side = showcase && node.closest(".landscape");
+    if (side) {
+      const media = node.querySelector(".media > :first-child");
+      const width = media.videoWidth || media.naturalWidth;
+      const height = media.videoHeight || media.naturalHeight;
+      if (width && height) node.classList.toggle("square",width === height);
+    }
     const title = node.querySelector("h1");
     const num = node.querySelector(".number");
-    fit(title,title.parentElement.clientWidth - (num ? num.offsetWidth + 28 : 0));
+    fit(title,title.parentElement.clientWidth - (num && !side ? num.offsetWidth + 28 : 0));
     const note = node.querySelector(".note");
-    fit(note,node.clientWidth - 4);
+    if (showcase) {
+      fit(note.firstElementChild,note.clientWidth - (side ? 4 : note.lastElementChild.offsetWidth + 22));
+    } else fit(note,node.clientWidth - 4);
     for (const label of node.querySelectorAll(".metric > *")) {
       const card = label.parentElement;
-      fit(label,card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft)*2 - 4);
+      const width = card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft)*2 - 4;
+      fit(label,showcase ? (width - 12) * (label.tagName === "SMALL" ? .44 : .56) : width);
     }
   }
   if (captions) for (const line of captions.querySelectorAll(".line")) fit(line,captions.clientWidth * .96);
@@ -66,6 +76,7 @@ function paint(seconds) {
     const [start,end] = times[i];
     const active = isCover || (start <= ms && (ms < end || i === tracks.length-1));
     track.node.style.visibility = active ? "visible" : "hidden";
+    if (track.showcase) track.node.classList.toggle("active",active);
     const progress = clamp((ms-start)/(end-start));
     if (fills[i]) fills[i].style.transform = "scaleX("+progress+")";
     if (!active) continue;
@@ -85,7 +96,6 @@ function paint(seconds) {
       el.style.transform = "translateY("+(1-k)*14+"px)";
       el.style.opacity = .55+.45*k;
     });
-    if (track.media) track.media.style.transform = "scale("+(.96+.04*ease(progress))+")";
   }
   if (captions) subtitle(ms);
 }
@@ -98,3 +108,4 @@ window.__timelines["main"] = tl;
 paint(0);
 layout();
 document.fonts.ready.then(layout);
+window.addEventListener("load",layout,{once:true});

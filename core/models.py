@@ -18,6 +18,8 @@ from pydantic import (
     NonNegativeInt,
     PositiveInt,
     StringConstraints,
+    ValidationError,
+    field_validator,
     model_validator,
 )
 
@@ -130,11 +132,79 @@ class Metric(Contract):
     limit: float | None = None
 
 
+class OpticsShoot(Contract):
+    """Only data accepted by the local camera. The factory owns execution and output."""
+
+    model_config = ConfigDict(strict=True)
+    kind: Literal["lens", "beam", "dmd"]
+    input: Text | None = None
+    mode: Literal["auto", "wide", "tall", "square"] = "auto"
+    theme: Literal["dark", "light"] = "light"
+    start: float = Field(default=0, ge=0, lt=3600)
+    take: float | None = Field(default=None, ge=0.1, le=120)
+    section: int | None = Field(default=None, ge=0)
+    sources: list[Id] = Field(default_factory=list)
+    still_frame: float | None = Field(default=None, ge=0, lt=3600)
+
+    @model_validator(mode="after")
+    def compatible_options(self) -> Self:
+        if self.sources and self.kind != "beam":
+            raise ValueError("sources 只适用于 beam")
+        if self.section is not None and self.kind != "lens":
+            raise ValueError("section 只适用于 lens")
+        if self.still_frame is not None and self.start:
+            raise ValueError("still_frame 是绝对秒数，不可同时指定起点 start")
+        if self.kind == "dmd":
+            if self.mode == "square" or self.start >= 16 or (self.still_frame or 0) >= 16:
+                raise ValueError("DMD 只支持 wide/tall，时间须在 [0,16) 秒内")
+            if self.take is not None:
+                raise ValueError("DMD 使用原片时间轴，不能指定 take")
+        return self
+
+
 class AssetRequest(Contract):
-    source: Text
+    model_config = ConfigDict(
+        json_schema_extra={
+            "oneOf": [
+                {"required": [key], "properties": {key: {"type": kind}}}
+                for key, kind in (
+                    ("source", "string"), ("library_id", "string"), ("shoot", "object")
+                )
+            ]
+        }
+    )
+    source: Text | None = None
+    library_id: Id | None = None
+    shoot: OpticsShoot | None = None
     highlight: Text | None = None
     scroll: list[NonNegativeInt] = Field(default_factory=list)
     record: bool = False
+
+    @field_validator("library_id", mode="wrap")
+    @classmethod
+    def validate_library_id(cls, value, handler):
+        try:
+            return handler(value)
+        except ValidationError as exc:
+            raise ValueError("光学素材 ID 无效，请使用素材库中的标识符") from exc
+
+    @field_validator("shoot", mode="wrap")
+    @classmethod
+    def validate_shoot(cls, value, handler):
+        try:
+            return handler(value)
+        except ValidationError as exc:
+            raise ValueError(f"光学复拍参数无效，请检查字段、取值和适用机位。{exc}") from exc
+
+    @model_validator(mode="after")
+    def one_origin(self) -> Self:
+        if sum(x is not None for x in (self.source, self.library_id, self.shoot)) != 1:
+            raise ValueError("素材须且只能指定 source、library_id、shoot 三者之一")
+        return self
+
+
+# Keep the existing Python import and JSON Schema definition stable.
+AssetSpec = AssetRequest
 
 
 class Shot(Contract):
@@ -153,7 +223,13 @@ class Shot(Contract):
     metrics: list[Metric] = Field(default_factory=list, max_length=4)
     indicators: list[Metric] = Field(default_factory=list, max_length=4)
     f_number: float = Field(default=4, gt=0, le=128)
-    asset: AssetRequest | None = None
+    asset: AssetSpec | None = None
+
+    @model_validator(mode="after")
+    def optics_only(self) -> Self:
+        if self.asset and self.asset.source is None and self.visual_type != "os_optics":
+            raise ValueError("library_id 和 shoot 仅适用于 os_optics")
+        return self
 
 
 class VideoScript(Contract):

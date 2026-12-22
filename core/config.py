@@ -114,8 +114,14 @@ class Voice(Contract):
     voice: Text
     model: Text = DEFAULT_VC_MODEL
     language: Text = "Chinese"
-    rate_pct: int = Field(default=0, ge=-15, le=30)
+    rate_pct: int = Field(default=0, ge=-50, le=100)
     pitch_hz: int = Field(default=0, ge=-50, le=50)
+
+    @model_validator(mode="after")
+    def provider_rate(self) -> Self:
+        if self.provider != "dashscope_vc" and not -15 <= self.rate_pct <= 30:
+            raise ValueError("此语音提供方的 rate_pct 范围为 -15 到 30")
+        return self
 
 
 class Quota(Contract):

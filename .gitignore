@@ -10,6 +10,8 @@
 .aws/
 .codex/
 .agents/
+/AGENTS.md
+/os_optics_media/
 .DS_Store
 Thumbs.db
 .vscode/
