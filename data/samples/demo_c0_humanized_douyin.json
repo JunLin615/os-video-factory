@@ -37,7 +37,7 @@
     },
     {
       "segment_id": "estimate",
-      "narration": "为啥呢？因为入瞳根本不是你拿尺子量出来的物理玻璃大小，而是光圈叶片透过前面那几片镜片成像出来的虚像，直接拿焦距85除以光圈1.2就能算出来。",
+      "narration": "为啥呢？拿尺子直接量前面那块玻璃其实不算数，入瞳说白了是光圈叶片透过前面几片镜片成像出来的虚像，直接拿焦距85除以光圈1.2就能算出来。",
       "duration_ms": 14800, "pause_after_ms": 250, "emotion": "停一拍，边算边讲",
       "visual_type": "hyperframes_motion", "motion": "spec_comparison",
       "visual_instruction": "依次给出焦距、光圈数和入瞳直径，把标称值代入公式。",
