@@ -1,5 +1,7 @@
 """Read the optional local shelf and photograph a scene on the audio clock."""
 
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -46,17 +48,37 @@ def library_path(key: str) -> Path:
 
 
 def _input_path(spec: OpticsShoot, base: Path, toolkit: Path) -> Path:
-    source = spec.input
+    source = spec.project or spec.input
     if not source or "\x00" in source or source.startswith(("//", "\\\\", "-")) or "://" in source:
-        raise ValueError("shoot.input 需要本地工程路径")
+        raise ValueError("shoot.input 或 shoot.project 需要本地工程路径")
     path = (base / source).resolve()
     if spec.kind == "dmd":
         # capture.mjs bundles film.js. Never let a script nominate arbitrary JS.
         if path != (toolkit / "artifacts/inputs/dmd/src").resolve() or not path.is_dir():
             raise ValueError("DMD 只允许工具包内置机位，请省略 input 或指定内置 src")
     elif path.suffix.lower() != ".json" or not path.is_file():
-        raise ValueError("shoot.input 必须是存在的镜头剖面或光路 JSON 文件")
+        raise ValueError("shoot.input 或 shoot.project 必须是存在的本地 JSON 文件")
     return path
+
+
+def _project_scene(project: Path, directory: Path) -> Path:
+    executable = shutil.which(os.getenv("OS_OPTICS_BIN", "").strip() or "os-optics")
+    if not executable:
+        raise ValueError("找不到 os-optics，请将 OS_OPTICS_BIN 设为可执行文件路径，或加入 PATH")
+    run_dir = directory / "run"
+    run_dir.mkdir()
+    try:
+        result = subprocess.run(
+            [executable, "project", "run", str(project), "--out-dir", str(run_dir)],
+            cwd=project.parent, capture_output=True, timeout=600, check=False,
+            encoding="utf-8", errors="replace",
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError("os-optics 工程启动失败或超时，请检查 OS_OPTICS_BIN 和工程配置") from exc
+    scene = run_dir / "optical_scene.json"
+    if result.returncode or not scene.is_file() or not scene.stat().st_size:
+        raise RuntimeError(f"os-optics 工程未生成有效的 optical_scene.json。{result.stderr[-1000:]}")
+    return scene
 
 
 def shoot(spec: OpticsShoot, context: AssetContext) -> Path:
@@ -72,8 +94,15 @@ def shoot(spec: OpticsShoot, context: AssetContext) -> Path:
         sys.executable, str(camera), spec.kind, "--mode", mode, "--theme", spec.theme,
         "--fps", str(fps),
     ]
-    if spec.input is not None:
-        argv.extend(["--input", str(_input_path(spec, context.base, toolkit))])
+    context.output.mkdir(parents=True, exist_ok=True)
+    directory = Path(mkdtemp(prefix="optics-", dir=context.output)).resolve()
+    if spec.input or spec.project:
+        source = _input_path(spec, context.base, toolkit)
+        if spec.project:
+            if not 100 <= context.duration_ms <= 60000:
+                raise ValueError("工程直连单镜须在 0.1–60 秒内，请按意群拆分")
+            source = _project_scene(source, directory)
+        argv.extend(["--input", str(source)])
     if spec.section is not None:
         argv.extend(["--section", str(spec.section)])
     for source in spec.sources:
@@ -93,8 +122,6 @@ def shoot(spec: OpticsShoot, context: AssetContext) -> Path:
     if take is not None:
         argv.extend(["--take", str(take)])
 
-    context.output.mkdir(parents=True, exist_ok=True)
-    directory = Path(mkdtemp(prefix="optics-", dir=context.output)).resolve()
     argv.extend(["--out", str(directory), "--name", "shot"])
     try:
         result = subprocess.run(

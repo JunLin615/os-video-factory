@@ -9,7 +9,7 @@ from pydantic import Field, StrictBool, TypeAdapter, ValidationError
 from core.assets.optics import catalog
 from core.config import Settings
 from core.llm_router import Router
-from core.models import Contract, Id, Motion, Platform, Shot, Text, VideoScript
+from core.models import Contract, Id, Motion, Platform, ReferenceCard, Shot, Text, VideoScript
 from core.quality_gate import inspect_script, language_issues
 from core.quality_gate.topics import check_facts, load_topics
 
@@ -21,6 +21,7 @@ class PlannedShot(Shot):
 
 class Draft(Contract):
     segments: list[PlannedShot] = Field(min_length=2)
+    reference_card: ReferenceCard | None = None
 
 
 class Review(Contract):
@@ -38,6 +39,7 @@ def _chat(router: Router, context: dict, feedback: list[str]) -> str:
         "想想哪个细节让你停了一下，你怎么核对的，带上你自己的真实判断。"
         "只凭给出的事实聊，没做过的实验别说成亲测，估算和实测要分清。"
         "照着 speech_samples 里这个人的起手、用词和停顿聊，别照搬例子里的事。"
+        "绝不在结尾强行转折介绍 OS Optics（除非选题本身就是 OS 工具实测）。"
         "不许排比，不许押韵，不许写教科书总结句。直接说一段完整的话，不加标题或说明。",
         "context": context,
         "rejection_reasons": feedback,
@@ -48,7 +50,19 @@ def _chat(router: Router, context: dict, feedback: list[str]) -> str:
 
 def _polish(router: Router, context: dict, draft: str, banned: list[str]) -> str:
     request = {
-        "instruction": "把这条语音从头念一遍，拗口的地方用这个人平时会说的话重新接起来。"
+        "instruction": "二遍口语还原审校。逐句按以下四条规则松绑，例子只示范语序，不能照抄例中事实。"
+        "1. 补回被压掉的口语虚词把/了/的/里。塞进一个真空腔 → 塞进了一个真空腔里；"
+        "相干时间拉到12.6秒，比过去同类光镊平台高出差不多一个量级 → "
+        "把相干时间拉到了12.6秒，比过去同类的光镊平台高出了差不多一个量级；"
+        "相干性基本保住了 → 基本把相干性保住了。"
+        "2. 拆掉无主语的“约X，抓出Y”数字电报体，补全主语和连接词。"
+        "约一万两千个光镊位点，抓出六千一百多个铯原子 → "
+        "他们大概用了12000个光镊位点，在里面抓住了6100多个铯原子。"
+        "3. 删光评述词和套路转折，禁用确实硬、撞墙、边界、摆在明面上、回头看、硬刚、"
+        "天花板、绕不开、往前冲规模、硬骨头、卡脖子、换了个思路和“不是…而是…”等句式。"
+        "指标确实硬 → 直接报数字；工程边界摆在明面上 → 不过论文里也有两三个还没解决的问题。"
+        "4. 逐句默读，跟朋友聊天时不会这么说的半句话也要重写。"
+        "比如“完成系统标定后进行测量”改成“他们把这套系统标定好了才开始测”。"
         "拆掉书面四字格、对称句、假装设问和连串短问，别把整段剪成碎句。"
         "保留自然的起手词、犹豫、呼吸和个人判断。别硬塞语气词。"
         "逐个核对数字、单位、因果和适用条件，不能增删事实。"
@@ -63,6 +77,10 @@ def _polish(router: Router, context: dict, draft: str, banned: list[str]) -> str
 def _storyboard(router: Router, context: dict, narration: str, feedback: list[str]) -> Draft:
     request = {
         "instruction": "语音已定稿。只按语义和呼吸自然切成多个分镜，不为凑画面断开术语或数字。"
+        "建议每镜 3–6 秒一个自然意群，严禁为了凑分镜回改第二遍审校的口播用字。"
+        "严禁短片反复循环撑长句，优先用专属光路单遍现拍或论文原图。"
+        "仅 c2 论文线可按事实包附上静止的 reference_card（默认 2 秒，论文题目、期刊、"
+        "年份、DOI 和实际工具），信息不足就省略。无需念出，严禁口播末尾强行转折硬广 OS。"
         "每段 narration 必须是定稿中的连续原文，顺序拼接后逐字相同，连空格和标点都不能改。"
         "估计各段时长和段后停顿，给每段配短标题、画面说明和有事实支持的指标卡。"
         "HyperFrames 内置动效用 hyperframes_motion，光路用 optical_ray_diagram，"
@@ -85,6 +103,8 @@ def _storyboard(router: Router, context: dict, narration: str, feedback: list[st
     }
     response = router.complete("script", json.dumps(request, ensure_ascii=False))
     draft = Draft.model_validate_json(_json_response(response))
+    if draft.reference_card and context.get("category") != "c2":
+        raise ValueError("仅 c2 论文线可自动生成参考尾帧")
     if "".join(s.narration for s in draft.segments) != narration:
         raise ValueError("分镜改动了定稿，须逐字切分并保留标点和空格")
     sources = {source["url"] for source in context["facts"]["sources"]}
@@ -96,9 +116,10 @@ def _storyboard(router: Router, context: dict, narration: str, feedback: list[st
             if asset.library_id and asset.library_id not in context.get("optics_library_ids", []):
                 raise ValueError("须选择清单中已有的光学素材 ID")
             if asset.shoot and (
-                asset.shoot.input or asset.shoot.kind not in context.get("optics_cameras", [])
+                asset.shoot.input or asset.shoot.project
+                or asset.shoot.kind not in context.get("optics_cameras", [])
             ):
-                raise ValueError("自动分镜只允许本机可用的内置光学机位，禁止指定 input")
+                raise ValueError("自动分镜只允许本机可用的内置光学机位，禁止指定 input 或 project")
             continue
         if not (shot.metrics or shot.indicators) or (
             shot.motion == "spec_comparison" and not shot.metrics
@@ -156,6 +177,7 @@ def generate_script(
     banned = [*settings.rules.phrases, *persona.banned]
     context = {
         "persona": speaker,
+        "category": topic.category,
         "platform": platform,
         "direction": settings.platforms[platform].model_dump(mode="json"),
         "facts": facts.model_dump(mode="json"),
@@ -192,6 +214,7 @@ def generate_script(
                 persona_id=persona.persona_id,
                 platform=platform,
                 segments=plan.segments,
+                reference_card=plan.reference_card,
             )
         except ValidationError:
             feedback = ["分镜未满足 JSON 契约或 ID 重复"]

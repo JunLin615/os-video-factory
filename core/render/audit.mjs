@@ -4,7 +4,11 @@ import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const { projects, width, height, bounds, samples } = JSON.parse(readFileSync(0,"utf8"));
+const { projects, width, height, bounds, samples, spans, duration } = JSON.parse(readFileSync(0,"utf8"));
+const spoken = spans.at(-1)[1];
+const checks = spans.flatMap(([a,b]) => [{ms:a}, {ms:(a+b)/2}, {ms:b-1}]);
+if (duration > spoken) checks.push({ms:spoken, ending:true}, {ms:duration-1, ending:true});
+checks.push(...samples, {ms:0});
 const browser = await chromium.launch({ headless:true });
 try {
   for (const [index, file] of projects.entries()) {
@@ -14,10 +18,37 @@ try {
     page.on("response", r => { if (!r.ok()) errors.push(r.status()+" "+r.url()); });
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(() => document.fonts.ready);
-    const failures = await page.evaluate(({bounds, samples}) => {
+    const failures = await page.evaluate(({bounds, samples, spans}) => {
       const errors = new Set();
-      for (const {ms, word, start, end, layout} of samples) {
+      // Probe actual transforms in seek order. Offline render workers can revisit any frame.
+      for (const aperture of document.querySelectorAll(".aperture")) {
+        const scene = aperture.closest(".scene");
+        const [a,b] = spans[Number(scene.id.slice(5))];
+        const video = aperture.querySelector("video");
+        const hold = Number(video?.dataset.holdFrom);
+        if (video && !Number.isFinite(hold)) continue;
+        const start = video ? a + hold*1000 : a;
+        const box = aperture.querySelector(".focus-box");
+        const scale = u => {
+          window.__timelines.main.seek((start+u*(b-start))/1000);
+          return aperture.getBoundingClientRect().width / aperture.parentElement.getBoundingClientRect().width;
+        };
+        const first = scale(0), middle = scale(.5), last = scale(.97);
+        if (box && Number(getComputedStyle(box).opacity) < .99)
+          errors.add("聚焦框未显现 "+scene.id);
+        const fullFrame = box && Number(aperture.dataset.zoom) <= 1.0001;
+        if (Math.abs(first-1) > .001 || (!fullFrame && !(first < middle && middle < last)) ||
+            Math.abs(scale(.5)-middle) > .0001)
+          errors.add("单向推镜或回跳校验失败 "+scene.id);
+      }
+      for (const {ms, word, start, end, layout, ending=false} of samples) {
         window.__timelines.main.seek(ms / 1000);
+        const reference = document.querySelector("#reference");
+        if (Boolean(reference && getComputedStyle(reference).visibility === "visible") !== ending ||
+            (ending && (document.querySelector("#captions .word") ||
+              [...document.querySelectorAll(".scene,header,#progress")].some(
+                node => getComputedStyle(node).visibility === "visible"))))
+          errors.add("参考尾帧起止或字幕异常 "+ms+"ms");
         const active = document.querySelectorAll(".live");
         if (word && (active.length !== 1 || active[0].textContent !== word ||
             Number(active[0].dataset.onset) !== start)) {
@@ -30,22 +61,29 @@ try {
           if (!layout) continue;
           window.__timelines.main.seek((start+end) / 2000);
         }
-        const media = document.querySelector(".showcase.active .media");
+        const media = document.querySelector(".showcase.active .media,.cover .media");
         const stage = media?.getBoundingClientRect();
         if (stage) {
-          const picture = media.firstElementChild;
+          const picture = media.querySelector("img,video");
           const w = picture.videoWidth || picture.naturalWidth;
           const h = picture.videoHeight || picture.naturalHeight;
           const safe = document.getElementById("safe").getBoundingClientRect();
           const scale = Math.min(stage.width / w, stage.height / h);
+          const offCenter = w === h && Math.abs(stage.left + stage.right - safe.left - safe.right) > 2;
+          const tooSmall = w * innerHeight === h * innerWidth &&
+            (innerWidth > innerHeight ? w * scale < safe.width / 2 : h * scale < safe.height / 2);
           if (getComputedStyle(picture).objectFit !== "contain" ||
-              (w === h && Math.abs(stage.left + stage.right - safe.left - safe.right) > 2) ||
-              (w * innerHeight === h * innerWidth &&
-                (innerWidth > innerHeight ? w * scale < safe.width / 2 : h * scale < safe.height / 2)))
+              (!media.closest(".cover") && (offCenter || tooSmall)))
             errors.add("素材构图过小、裁切或方图未居中 "+picture.getAttribute("src"));
+          for (const focus of media.querySelectorAll(".focus-box,.focus-box b")) {
+            const r = focus.getBoundingClientRect();
+            if (r.left < stage.left-1 || r.right > stage.right+1 ||
+                r.top < stage.top-1 || r.bottom > stage.bottom+1)
+              errors.add("聚焦标注超出素材舞台 "+focus.textContent);
+          }
         }
         const nodes = document.querySelectorAll(
-          "header span,h1,.number,.note,.note span,.credit,.metric small,.metric strong,.word,svg text,.media"
+          "header span,h1,.number,.note,.note span,.credit,.metric small,.metric strong,.word,svg text,.media,#reference h2,#reference p"
         );
         for (const node of nodes) {
           if (getComputedStyle(node).visibility !== "visible") continue;
@@ -62,13 +100,17 @@ try {
       for (const img of document.images) if (!img.naturalWidth) errors.add("图片加载失败 "+img.src);
       for (const video of document.querySelectorAll(".media video")) {
         const rate = Number(video.dataset.playbackRate || 1);
+        const hold = Number(video.dataset.holdFrom);
+        if (video.hasAttribute("data-hold-from") &&
+            (video.loop || rate !== 1 || !(hold > 0 && hold < Number(video.dataset.duration))))
+          errors.add("末帧停驻参数异常 "+video.id);
         if (!video.videoWidth || !Number.isFinite(video.duration))
           errors.add("视频加载失败 "+video.id);
         if (!video.muted || (!video.loop && video.duration + .001 < Number(video.dataset.duration)*rate))
           errors.add("视频未静音或时长不足 "+video.id);
       }
       return [...errors];
-    }, {bounds,samples:index === 0 ? [...samples,samples[0]] : [{ms:1500}]});
+    }, {bounds,spans,samples:index === 0 ? checks : [{ms:1500}]});
     await page.close();
     if (errors.length || failures.length) throw Error([...errors,...failures].slice(0,8).join("\n"));
   }

@@ -5,7 +5,7 @@ import pytest
 
 from core.llm_router import Router
 from core.quality_gate import read_archive
-from core.quality_gate.authoring import generate_script
+from core.quality_gate.authoring import _storyboard, generate_script
 
 
 @pytest.fixture
@@ -125,16 +125,21 @@ def test_independent_review_then_rewrite(workspace, settings, script, plan):
                 assert not any(word in prompt for word in triggers)
                 assert "schema" not in request and "platform" not in request["context"]
                 assert "语音" in prompt and "同行" in prompt
+                assert "绝不在结尾强行转折介绍 OS Optics" in prompt and "工具实测" in prompt
                 if len(calls) > 1:
                     assert "需复核光圈" in request["rejection_reasons"][0]
                 return "由此可见，两个口径不一样。"
             if len(calls) in (2, 6):
                 assert request["draft"] == "由此可见，两个口径不一样。"
                 assert "四字格" in prompt and "定稿" not in request
+                for rule in ("把/了/的/里", "塞进了一个真空腔里", "把相干时间拉到了12.6秒",
+                             "基本把相干性保住了", "约X，抓出Y", "逐句默读", "确实硬", "绕不开"):
+                    assert rule in request["instruction"]
                 return polished
             if len(calls) in (3, 7):
                 assert request["narration"] == polished and "schema" in request
                 assert request["context"]["platform"] == "douyin"
+                assert "3–6 秒" in request["instruction"] and "reference_card" in request["instruction"]
                 return json.dumps({"segments": plan})
             assert task == "final_review"
             assert "".join(s["narration"] for s in request["script"]["segments"]) == polished
@@ -240,3 +245,20 @@ def test_no_token_spent_on_invalid_script_id(workspace, settings, script):
             topic_id=script.topic_id,
             platform="bilibili",
         )
+
+
+def test_automatic_card_is_c2_only_and_not_spoken(plan):
+    class RouterStub:
+        def complete(self, task, prompt):
+            return json.dumps({
+                "segments": plan,
+                "reference_card": {"paper_title": "A paper", "journal": "Journal (2024)"},
+            })
+
+    locked = "".join(shot["narration"] for shot in plan)
+    context = {"category": "c2", "facts": {"sources": []}}
+    draft = _storyboard(RouterStub(), context, locked, [])
+    assert draft.reference_card.duration_ms == 2000 and draft.reference_card.tools == ["os-optics"]
+    assert "".join(shot.narration for shot in draft.segments) == locked
+    with pytest.raises(ValueError, match="c2"):
+        _storyboard(RouterStub(), {**context, "category": "c3"}, locked, [])

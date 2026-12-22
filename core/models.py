@@ -138,6 +138,7 @@ class OpticsShoot(Contract):
     model_config = ConfigDict(strict=True)
     kind: Literal["lens", "beam", "dmd"]
     input: Text | None = None
+    project: Text | None = None
     mode: Literal["auto", "wide", "tall", "square"] = "auto"
     theme: Literal["dark", "light"] = "light"
     start: float = Field(default=0, ge=0, lt=3600)
@@ -148,6 +149,11 @@ class OpticsShoot(Contract):
 
     @model_validator(mode="after")
     def compatible_options(self) -> Self:
+        if self.project and (
+            self.kind != "beam" or self.input or self.start
+            or self.still_frame is not None or self.take is not None
+        ):
+            raise ValueError("project 仅用于单遍 beam 现拍，不能另设 input、start、take 或 still_frame")
         if self.sources and self.kind != "beam":
             raise ValueError("sources 只适用于 beam")
         if self.section is not None and self.kind != "lens":
@@ -159,6 +165,22 @@ class OpticsShoot(Contract):
                 raise ValueError("DMD 只支持 wide/tall，时间须在 [0,16) 秒内")
             if self.take is not None:
                 raise ValueError("DMD 使用原片时间轴，不能指定 take")
+        return self
+
+
+ShootSpec = OpticsShoot
+
+
+class FocusBox(Contract):
+    x: Ratio
+    y: Ratio
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+    @model_validator(mode="after")
+    def inside_image(self) -> Self:
+        if self.x + self.w > 1 or self.y + self.h > 1:
+            raise ValueError("focus_box 须完全位于原图内")
         return self
 
 
@@ -176,6 +198,10 @@ class AssetRequest(Contract):
     source: Text | None = None
     library_id: Id | None = None
     shoot: OpticsShoot | None = None
+    loop: bool = Field(default=False, strict=True)
+    focus_box: FocusBox | None = None
+    focus_label: Text | None = None
+    credit_override: Text | None = None
     highlight: Text | None = None
     scroll: list[NonNegativeInt] = Field(default_factory=list)
     record: bool = False
@@ -200,6 +226,10 @@ class AssetRequest(Contract):
     def one_origin(self) -> Self:
         if sum(x is not None for x in (self.source, self.library_id, self.shoot)) != 1:
             raise ValueError("素材须且只能指定 source、library_id、shoot 三者之一")
+        if self.focus_label and not self.focus_box:
+            raise ValueError("focus_label 需要 focus_box")
+        if self.loop and self.shoot and self.shoot.project:
+            raise ValueError("工程直连现拍禁止循环")
         return self
 
 
@@ -232,6 +262,15 @@ class Shot(Contract):
         return self
 
 
+class ReferenceCard(Contract):
+    paper_title: Text
+    journal: Text
+    doi: Text | None = None
+    tools: list[Text] = Field(default_factory=lambda: ["os-optics"])
+    note: Text | None = None
+    duration_ms: int = Field(default=2000, ge=1500, le=3500)
+
+
 class VideoScript(Contract):
     script_id: Id
     topic_id: Id
@@ -246,6 +285,7 @@ class VideoScript(Contract):
     pinned_comment: Text | None = None
     created_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
     segments: list[Shot] = Field(min_length=1)
+    reference_card: ReferenceCard | None = None
 
     @model_validator(mode="after")
     def unique_segments(self) -> Self:

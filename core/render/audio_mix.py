@@ -123,10 +123,14 @@ def mix_audio(
     profile: PlatformProfile,
     duration: float,
     *,
+    silence_ms: int = 0,
     bgm: Path | None = None,
     seed: str = "",
 ) -> dict:
     ff = resolve_ffmpeg_bin()
+    spoken = duration - silence_ms / 1000
+    if silence_ms < 0 or spoken <= 0:
+        raise ValueError("尾帧静音时长无效")
     params = variations(profile, seed)
     common = [
         ff,
@@ -136,9 +140,16 @@ def mix_audio(
         "-y",
         "-i",
         str(voice),
-        *bed_args(duration, bgm, seed),
+        *bed_args(spoken, bgm, seed),
     ]
-    graph = mix_graph(duration, bgm is not None, params["audio_gain_db"])
+    graph = mix_graph(spoken, bgm is not None, params["audio_gain_db"])
+    # Pad after both the music fade and R128 processing. No bed under the reference.
+    pad = ""
+    if silence_ms:
+        pad = (
+            f",atrim=end_sample={round(spoken * 48000)},"
+            f"apad=whole_len={round(duration * 48000)}"
+        )
     target = f"loudnorm=I={profile.lufs}:TP=-1.5:LRA=7"
     analyzed = _execute(
         [
@@ -171,7 +182,7 @@ def mix_audio(
             "-i",
             str(video),
             "-filter_complex",
-            graph + "," + norm + ",aresample=48000[out]",
+            graph + "," + norm + ",aresample=48000" + pad + "[out]",
             "-map",
             "2:v:0",
             "-map",

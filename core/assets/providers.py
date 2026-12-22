@@ -15,7 +15,7 @@ class LocalBrollProvider(AssetProvider):
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
         if not shot.asset or not shot.asset.source:
             raise ValueError(f"{shot.segment_id} 需要 asset.source")
-        return AssetBundle.open(context.base / shot.asset.source, self.credit)
+        return AssetBundle.open(context.base / shot.asset.source, shot.asset.credit_override or self.credit)
 
 
 class OsOpticsAssetProvider(LocalBrollProvider):
@@ -28,10 +28,13 @@ class OsOpticsAssetProvider(LocalBrollProvider):
         self.command = tuple(export_command)
 
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
+        credit = (shot.asset and shot.asset.credit_override) or self.credit
         if shot.asset and shot.asset.library_id:
-            return AssetBundle.open(library_path(shot.asset.library_id), self.credit)
+            return AssetBundle.open(library_path(shot.asset.library_id), credit)
         if shot.asset and shot.asset.shoot:
-            return AssetBundle.open(shoot(shot.asset.shoot, context), self.credit)
+            if shot.asset.shoot.project and self.credit not in credit:
+                credit = f"{credit} · {self.credit}"
+            return AssetBundle.open(shoot(shot.asset.shoot, context), credit)
         if not self.command:
             if not shot.asset:
                 raise ValueError(f"{shot.segment_id} 需要 asset.source、library_id 或 shoot")
@@ -40,7 +43,7 @@ class OsOpticsAssetProvider(LocalBrollProvider):
         target = (context.output / f"{shot.segment_id}.png").resolve()
         argv = [arg.replace("{output}", str(target)) for arg in self.command]
         subprocess.run(argv, cwd=context.base, check=True, timeout=600)
-        return AssetBundle.open(target, self.credit)
+        return AssetBundle.open(target, credit)
 
 
 class ManimAssetProvider(LocalBrollProvider):
@@ -66,7 +69,7 @@ class PlaywrightAssetProvider(AssetProvider):
             highlight=asset.highlight,
             duration=context.duration_ms / 1000,
         )
-        return AssetBundle.open(path, "WEB CAPTURE")
+        return AssetBundle.open(path, asset.credit_override or "WEB CAPTURE")
 
 
 class LocalVideoGenProvider(AssetProvider):

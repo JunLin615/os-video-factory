@@ -73,6 +73,48 @@
           ],
           "default": null
         },
+        "loop": {
+          "default": false,
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "focus_box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusBox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "focus_label": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus Label"
+        },
+        "credit_override": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credit Override"
+        },
         "highlight": {
           "anyOf": [
             {
@@ -101,6 +143,43 @@
         }
       },
       "title": "AssetRequest",
+      "type": "object"
+    },
+    "FocusBox": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "FocusBox",
       "type": "object"
     },
     "Metric": {
@@ -187,6 +266,19 @@
           "default": null,
           "title": "Input"
         },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
         "mode": {
           "default": "auto",
           "enum": [
@@ -268,6 +360,68 @@
         "kind"
       ],
       "title": "OpticsShoot",
+      "type": "object"
+    },
+    "ReferenceCard": {
+      "additionalProperties": false,
+      "properties": {
+        "paper_title": {
+          "minLength": 1,
+          "title": "Paper Title",
+          "type": "string"
+        },
+        "journal": {
+          "minLength": 1,
+          "title": "Journal",
+          "type": "string"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
+        },
+        "tools": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Tools",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "duration_ms": {
+          "default": 2000,
+          "maximum": 3500,
+          "minimum": 1500,
+          "title": "Duration Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paper_title",
+        "journal"
+      ],
+      "title": "ReferenceCard",
       "type": "object"
     },
     "Shot": {
@@ -548,6 +702,17 @@
       "minItems": 1,
       "title": "Segments",
       "type": "array"
+    },
+    "reference_card": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReferenceCard"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

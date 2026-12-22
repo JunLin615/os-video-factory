@@ -38,33 +38,51 @@ def _seconds(path: Path) -> float:
         raise ValueError(f"无法读取视频轨时长，请检查素材 {path.name}") from exc
 
 
-def prepare_video(source: Path, target: Path, seconds: float, fps: int) -> tuple[Path, str]:
-    """Slow a modest mismatch. For longer spans, dissolve the tail into the head once.
+def cover_frame(source: Path, target: Path) -> None:
+    """Seek in the original action, before any retiming, hold or loop dissolve."""
+    offset = _seconds(source) * 0.45
+    for seek in (offset, 0):
+        result = subprocess.run(
+            [resolve_ffmpeg_bin(), "-nostdin", "-v", "error", "-y", "-ss", str(seek),
+             "-i", str(source), "-map", "0:v:0", "-frames:v", "1", str(target)],
+            capture_output=True, timeout=120, check=False,
+        )
+        if not result.returncode and target.is_file() and target.stat().st_size:
+            return
+    raise RuntimeError(f"无法抽取封面代表帧 {source.name}")
 
-    Keep just one seamless cycle on disk. HyperFrames resolves loop phase and rate from
-    absolute composition time, including out-of-order renders and backward seeks.
-    """
+
+def prepare_video(
+    source: Path, target: Path, seconds: float, fps: int, *, loop: bool = False
+) -> tuple[Path, str]:
+    """Conform once. Bake the final frame into the clip for frame-accurate random seeks."""
     duration = _seconds(source)
     rate = duration / seconds
     frames = round(duration * fps)
-    if rate >= 0.72 or frames < 6:
+    if rate >= 1 or (not loop and rate >= 0.65) or (loop and frames < 6):
         shutil.copyfile(source, target)
         if rate >= 1:
             return target, ""
-        if rate >= 0.72:
-            return target, f'data-playback-rate="{rate:.9f}"'
-        return target, "loop"
+        return target, "loop" if loop else f'data-playback-rate="{rate:.9f}"'
 
-    # Frame k starts the loop. The last k frames fade back to frames 0..k-1 so
-    # the next sample is exactly the successor of the incoming frame at the seam.
-    k = min(round(0.20 * fps), frames // 4)
-    graph = (
-        f"[0:v:0]setpts=PTS-STARTPTS,fps={fps},split=2[body][head];"
-        f"[body]trim=start_frame={k},setpts=PTS-STARTPTS[b];"
-        f"[head]trim=end_frame={k},setpts=PTS-STARTPTS[h];"
-        f"[b][h]xfade=transition=fade:duration={k / fps:.9f}:offset={(frames - 2 * k) / fps:.9f},"
-        "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p[v]"
-    )
+    if loop:
+        # Dissolve the last k frames into the head, then resume from frame k.
+        k = min(round(0.20 * fps), frames // 4)
+        graph = (
+            f"[0:v:0]setpts=PTS-STARTPTS,fps={fps},split=2[body][head];"
+            f"[body]trim=start_frame={k},setpts=PTS-STARTPTS[b];"
+            f"[head]trim=end_frame={k},setpts=PTS-STARTPTS[h];"
+            f"[b][h]xfade=transition=fade:duration={k / fps:.9f}:offset={(frames - 2 * k) / fps:.9f},"
+        )
+        timing = "loop"
+    else:
+        hold_at = duration / 0.72
+        graph = (
+            f"[0:v:0]setpts=(PTS-STARTPTS)/0.72,tpad=stop_mode=clone:stop_duration={seconds},"
+            f"fps={fps},trim=end_frame={math.ceil(seconds * fps)},"
+        )
+        timing = f'data-hold-from="{hold_at:.9f}"'
+    graph += "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p[v]"
     target = target.with_suffix(".mp4")
     result = subprocess.run(
         [
@@ -75,5 +93,5 @@ def prepare_video(source: Path, target: Path, seconds: float, fps: int) -> tuple
         capture_output=True, timeout=1800, encoding="utf-8", errors="replace", check=False,
     )
     if result.returncode or not target.is_file() or not target.stat().st_size:
-        raise RuntimeError(f"制作无缝循环片段失败 {source.name} {result.stderr[-800:]}")
-    return target, "loop"
+        raise RuntimeError(f"适配视频时长失败 {source.name} {result.stderr[-800:]}")
+    return target, timing

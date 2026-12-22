@@ -11,8 +11,8 @@ from string import Template
 
 from core.assets.base import AssetBundle
 from core.config import PlatformProfile, Settings
-from core.models import AudioTimeline, Shot, VideoScript
-from core.render.footage import prepare_video
+from core.models import AudioTimeline, ReferenceCard, Shot, VideoScript
+from core.render.footage import cover_frame, prepare_video
 from core.render.graphics import chart, comparison, display, ray_diagram, vignetting_diagram
 from core.render.subtitles import caption_pages
 from core.storage import project_root
@@ -66,9 +66,14 @@ def _stage(
     shot: Shot, i: int, start: int, end: int, folder: Path, asset: AssetBundle | None, fps: int
 ) -> str:
     if asset:
+        spec = shot.asset
+        overlay = ""
         filename = f"media-{i:03d}{asset.path.suffix.lower()}"
         if asset.kind == "video":
-            path, timing = prepare_video(asset.path, folder / filename, (end - start) / 1000, fps)
+            path, timing = prepare_video(
+                asset.path, folder / filename, (end - start) / 1000, fps,
+                loop=bool(spec and spec.loop),
+            )
             media = (
                 f'<video id="footage-{i}" class="clip" data-start="{start / 1000:.3f}" '
                 f'data-duration="{(end - start) / 1000:.3f}" data-track-index="1" '
@@ -78,7 +83,17 @@ def _stage(
         else:
             shutil.copyfile(asset.path, folder / filename)
             media = f'<img src="{filename}" alt="">'
-        return f'<div class="media">{media}</div>'
+            if spec and spec.focus_box:
+                box = spec.focus_box
+                label = f"<b>{escape(spec.focus_label)}</b>" if spec.focus_label else ""
+                overlay = (
+                    f'<div class="focus-box" data-box="{box.x},{box.y},{box.w},{box.h}">'
+                    f"{label}</div>"
+                )
+        return (
+            f'<div class="media"><div class="aperture" data-kind="{asset.kind}">'
+            f"{media}{overlay}</div></div>"
+        )
     if shot.motion == "media_showcase" or shot.visual_type != "hyperframes_motion":
         raise ValueError(f"分镜缺少外部素材 {shot.segment_id}")
     if shot.motion == "metric_chart":
@@ -102,6 +117,34 @@ def _metrics(shot: Shot, portrait: bool) -> str:
 
 def _as_json(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def _cover_art(script: VideoScript, assets: dict[str, AssetBundle], folder: Path) -> str:
+    # The first external shot in editorial order is the lead visual, even after an intro.
+    for shot in script.segments:
+        if asset := assets.get(shot.segment_id):
+            if asset.kind == "video":
+                path = folder / "hero.png"
+                cover_frame(asset.path, path)
+            else:
+                path = folder / ("hero" + asset.path.suffix.lower())
+                shutil.copyfile(asset.path, path)
+            return f'<div class="media"><img src="{path.name}" alt=""></div>'
+    return ray_diagram("cover")
+
+
+def _reference(card: ReferenceCard, start: int) -> str:
+    lines = [
+        f'<p class="journal">{escape(card.journal)}</p>',
+        f'<h2>{escape(card.paper_title)}</h2>',
+    ]
+    if card.doi:
+        lines.append(f'<p class="doi">DOI {escape(card.doi)}</p>')
+    if card.tools:
+        lines.append(f'<p class="tools">光路建模与可视化：{escape(" · ".join(card.tools))}</p>')
+    if card.note:
+        lines.append(f'<p class="ref-note">{escape(card.note)}</p>')
+    return f'<section id="reference" data-onset="{start}"><div>{"".join(lines)}</div></section>'
 
 
 def compose(
@@ -143,6 +186,7 @@ def compose(
     starts = [s.start_ms for s in timeline.segments]
     starts[0] = 0
     times = list(zip(starts, [*starts[1:], timeline.duration_ms], strict=True))
+    total_ms = timeline.duration_ms
     scenes, progress = [], []
     for i, (shot, (start, end)) in enumerate(zip(script.segments, times, strict=True)):
         asset = (assets or {}).get(shot.segment_id)
@@ -163,12 +207,16 @@ def compose(
           {frames}<div class="note">{note}</div>
         </section>""")
         progress.append(f'<i style="flex:{end - start}"><b></b></i>')
+    if card := script.reference_card:
+        scenes.append(_reference(card, total_ms))
+        total_ms += card.duration_ms
     hook = _hook(script)
     mid = hook.index("\n") if "\n" in hook else (len(hook) + 1) // 2
     title = escape(hook[:mid]) + "<br>" + escape(hook[mid:]) if len(hook) > 6 else escape(hook)
     cover_scene = (
         f'<section class="scene"><div class="heading"><h1>{title}</h1></div>'
-        f'<div class="stage">{ray_diagram("cover")}</div>'
+        f'<div class="stage{" media_showcase" if assets else ""}">'
+        f'{_cover_art(script, assets or {}, cover)}</div>'
         f'<div class="note">{escape(script.cover_note or script.title or persona.role)}</div>'
         "</section>"
     )
@@ -178,7 +226,7 @@ def compose(
             width=profile.width,
             height=profile.height,
             fps=profile.fps,
-            duration="3.000" if still else f"{timeline.duration_ms / 1000:.3f}",
+            duration="3.000" if still else f"{total_ms / 1000:.3f}",
             title=escape(script.title or hook),
             tokens=tokens,
             gsap=gsap,
@@ -198,4 +246,4 @@ def compose(
             cover=_as_json(still),
         )
         (folder / "index.html").write_text(html, encoding="utf-8", newline="\n")
-    return Composition(project, cover, times, timeline.duration_ms / 1000)
+    return Composition(project, cover, times, total_ms / 1000)

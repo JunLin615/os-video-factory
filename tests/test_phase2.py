@@ -20,7 +20,7 @@ from core.audio import EdgeTTSProvider, create_provider
 from core.audio.edge import parse_boundaries
 from core.cli import app
 from core.dispatch import file_digest
-from core.models import AssetRequest, AudioTimeline, DispatchManifest, Shot, VideoScript
+from core.models import AssetRequest, AudioTimeline, DispatchManifest, ReferenceCard, Shot, VideoScript
 from core.quality_gate import check_script, inspect_script
 from core.render import pipeline
 from core.render.audio_mix import bed_args, mix_audio, mix_graph, variations, video_filter
@@ -308,6 +308,39 @@ def test_real_two_pass_mix(settings, tmp_path, monkeypatch):
     for music in (None, voice):
         report = mix_audio(video, voice, out, p, 3, bgm=music)
         assert abs(report["lufs"] + 14) < 0.6 and out.stat().st_size > 1000
+
+    # The music bed must also end at speech cutoff, even if the input is longer.
+    mix_audio(video, voice, out, p, 3, bgm=voice, silence_ms=2000)
+    pcm = subprocess.check_output([
+        ff, "-v", "error", "-i", str(out), "-map", "0:a:0", "-ac", "1", "-ar", "48000",
+        "-f", "s16le", "-",
+    ])
+    assert any(pcm[:96000]) and abs(len(pcm) / 96000 - 3) < .03
+    assert not any(pcm[100800:])  # allow AAC's overlap window at the cut
+
+
+def test_reference_is_opt_in_and_has_its_own_clock(tmp_path, settings):
+    script = read_model(DOUYIN, VideoScript)
+    timeline = pipeline.estimate_timeline(script)
+    comp = compose(script, timeline, settings, tmp_path)
+    assert comp.duration == timeline.duration_ms / 1000
+    assert '<section id="reference"' not in (comp.project / "index.html").read_text(encoding="utf8")
+    assert "4 片球面光路模型" in (comp.cover / "index.html").read_text(encoding="utf8")
+    script.persona_id = "c2"
+    for length in [1499, 3501]:
+        with pytest.raises(ValidationError):
+            ReferenceCard(paper_title="a", journal="b", duration_ms=length)
+    for length in [1500, 2000, 3500]:
+        script.reference_card = ReferenceCard(
+            paper_title="A < B", journal="Journal", duration_ms=length,
+        )
+        card_comp = compose(script, timeline, settings, tmp_path)
+        assert card_comp.times == comp.times
+        assert card_comp.duration == (timeline.duration_ms + length) / 1000
+        expected = (timeline.duration_ms + length / 2) / 1000
+        assert pipeline.snapshot_times(card_comp, timeline)[-1] == expected
+        html = (card_comp.project / "index.html").read_text(encoding="utf8")
+        assert "A &lt; B" in html and 'class="doi"' not in html
 
 
 @pytest.mark.parametrize("persistent", [False, True])

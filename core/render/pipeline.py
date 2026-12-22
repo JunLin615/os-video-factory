@@ -90,6 +90,9 @@ def snapshot_times(composition: Composition, timeline: AudioTimeline) -> list[fl
     targets = [min(centers, key=lambda x: abs(x - t)) if centers else t for t in samples]
     if len(set(targets)) != len(samples):
         targets = samples
+    total_ms = round(composition.duration * 1000)
+    if total_ms > timeline.duration_ms:
+        targets.append((timeline.duration_ms + total_ms) // 2)
     return [ms / 1000 for ms in targets]
 
 
@@ -167,6 +170,8 @@ def audit_layout(
         "height": profile.height,
         "bounds": safe_insets(profile),
         "samples": samples,
+        "spans": composition.times,
+        "duration": round(composition.duration * 1000),
     }
     result = subprocess.run(
         ["node", str(Path(__file__).with_name("audit.mjs"))],
@@ -248,6 +253,7 @@ def _render(
         result / "final.mp4",
         profile,
         composition.duration,
+        silence_ms=script.reference_card.duration_ms if script.reference_card else 0,
         bgm=bgm,
         seed=f"{script.persona_id}/{script.platform}/{script.script_id}",
     )
@@ -347,7 +353,7 @@ def run_pipeline(
         report = {
             "out": str(out),
             "dry_run": dry_run,
-            "duration_ms": timeline.duration_ms,
+            "duration_ms": round(composition.duration * 1000),
             "words": len(timeline.words),
             "platform": script.platform,
         }

@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from core import tools
 from core.assets.base import AssetContext
 from core.assets.providers import OsOpticsAssetProvider, prepare_assets
-from core.models import AssetRequest, AssetSpec, Shot, VideoScript
+from core.models import AssetRequest, AssetSpec, ReferenceCard, Shot, VideoScript
 from core.quality_gate.authoring import _storyboard
 from core.render.composer import compose
 from core.render.footage import prepare_video
@@ -91,10 +91,14 @@ def test_library_and_source(ctx, ext, kind):
         {"shoot": {"kind": "lens", "start": 2, "still_frame": 1}},
         {"shoot": {"kind": "lens", "section": -1}},
         {"shoot": {"kind": "lens", "still_frame": float("nan")}},
+        {"shoot": {"kind": "lens", "project": "a.json"}},
+        {"shoot": {"kind": "beam", "project": "a.json", "input": "b.json"}},
+        {"shoot": {"kind": "beam", "project": "a.json", "take": 3}},
+        {"shoot": {"kind": "beam", "project": "a.json"}, "loop": True},
     ],
 )
 def test_invalid_parameters_are_rejected_in_chinese(options):
-    with pytest.raises(ValidationError, match="素材须|复拍参数"):
+    with pytest.raises(ValidationError, match="素材须|复拍参数|工程直连现拍禁止循环"):
         optics_shot(**options)
 
 
@@ -197,6 +201,48 @@ def test_no_camera_or_failed_camera(ctx, monkeypatch):
         provider.prepare(shot, ctx)
 
 
+@pytest.mark.parametrize("use_env", [True, False])
+def test_project_beam_cli_and_camera_are_on_the_same_clock(ctx, monkeypatch, use_env):
+    camera = ctx.base / "os_optics_media/shoot.py"
+    camera.parent.mkdir()
+    camera.touch()
+    project = ctx.base / "论文 工程.json"
+    project.write_text("{}")
+    binary = str(ctx.base / "optics cli.exe")
+    if use_env:
+        monkeypatch.setenv("OS_OPTICS_BIN", binary)
+    else:
+        monkeypatch.delenv("OS_OPTICS_BIN", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda name: binary if name == (
+        binary if use_env else "os-optics") else None)
+    commands = []
+
+    def run(args, **kwargs):
+        assert not kwargs.get("shell")
+        commands.append(args)
+        if args[0] == binary:
+            assert args[1:-1] == ["project", "run", str(project), "--out-dir"]
+            folder = Path(args[-1])
+            assert folder.is_relative_to(ctx.output)
+            (folder / "optical_scene.json").write_text("{}")
+        else:
+            assert args[:3] == [sys.executable, str(camera), "beam"]
+            assert Path(args[args.index("--input") + 1]) == Path(commands[0][-1]) / "optical_scene.json"
+            assert args[args.index("--duration") + 1] == args[args.index("--take") + 1] == "3.578"
+            assert args[args.index("--start") + 1] == "0"
+            (Path(args[args.index("--out") + 1]) / "shot.mp4").write_bytes(b"camera")
+        return subprocess.CompletedProcess(args, 0, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    shot = optics_shot(shoot={"kind": "beam", "project": project.name})
+    bundle = OsOpticsAssetProvider().prepare(shot, ctx)
+    assert bundle.kind == "video" and bundle.credit == "os-optics" and len(commands) == 2
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    with pytest.raises(ValueError, match="OS_OPTICS_BIN.*PATH"):
+        OsOpticsAssetProvider().prepare(shot, ctx)
+    assert len(commands) == 2
+
+
 def test_optics_storyboard_preserves_text_and_restricts_origins():
     items = [optics_shot(library_id="lens135_tall"), optics_shot(shoot={"kind": "beam"})]
     items[1].segment_id = "path"
@@ -217,7 +263,8 @@ def test_optics_storyboard_preserves_text_and_restricts_origins():
 
     assert len(_storyboard(Router(), context, transcript, []).segments) == 2
     for asset in [AssetSpec(source="local.png"), AssetSpec(library_id="wrong"),
-                  AssetSpec(shoot={"kind": "beam", "input": "file.json"})]:
+                  AssetSpec(shoot={"kind": "beam", "input": "file.json"}),
+                  AssetSpec(shoot={"kind": "beam", "project": "file.json"})]:
         items[0].asset = asset
         with pytest.raises(ValueError):
             _storyboard(Router(), context, transcript, [])
@@ -233,7 +280,7 @@ def test_video_retime_real_cycle_and_showcase(tmp_path, settings, monkeypatch):
         target, actual = prepare_video(src, tmp_path / "plain.mp4", seconds, 30)
         assert actual == timing and target.read_bytes() == src.read_bytes()
     script = VideoScript(script_id="test", topic_id="test", persona_id="c3_a", platform="douyin",
-                         segments=[optics_shot(source=src.name)])
+                         segments=[optics_shot(source=src.name, loop=True)])
     timeline = estimate_timeline(script)
     profile = settings.platforms[script.platform]
     bundles = prepare_assets(script, timeline, profile, tmp_path, tmp_path)
@@ -260,8 +307,58 @@ def test_video_retime_real_cycle_and_showcase(tmp_path, settings, monkeypatch):
     assert int(streams[0]["nb_frames"]) == 54
 
 
+def test_default_hold_uses_last_frame_once_and_video_cover(tmp_path, settings):
+    src = tmp_path / "clip.mp4"
+    ff = resolve_ffmpeg_bin()
+    subprocess.run([
+        ff, "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=160x90:r=30:d=2.2",
+        "-c:v", "libx264", str(src),
+    ], check=True)
+    _, timing = prepare_video(src, tmp_path / "mild.mp4", 2.2 / .65, 30)
+    assert timing == 'data-playback-rate="0.650000000"'
+    shot = optics_shot(source=src.name)
+    shot.duration_ms = 7000
+    script = VideoScript(script_id="a", topic_id="dmd", persona_id="c2", platform="douyin",
+                         segments=[shot])
+    timeline = estimate_timeline(script)
+    assets = prepare_assets(script, timeline, settings.platforms["douyin"], tmp_path, tmp_path)
+    comp = compose(script, timeline, settings, tmp_path, assets)
+    html = (comp.project / "index.html").read_text(encoding="utf8")
+    assert 'data-hold-from="3.055555556"' in html and " loop " not in html
+    assert "4 片球面光路模型" not in (comp.cover / "index.html").read_text(encoding="utf8")
+    assert (comp.cover / "hero.png").read_bytes().startswith(b"\x89PNG")
+    target = comp.project / "media-000.mp4"
+    assert count_frames_and_secs(target) == (210, 7)
+
+    def frames(path):
+        raw = subprocess.check_output([
+            ff, "-v", "error", "-i", str(path), "-vf", "scale=32:18,format=gray",
+            "-f", "rawvideo", "-",
+        ])
+        return [raw[i:i+576] for i in range(0, len(raw), 576)]
+
+    def error(a, b):
+        return sum(abs(x-y) for x, y in zip(a, b, strict=True)) / len(a)
+
+    original, conformed = frames(src), frames(target)
+    for i in (0, 25, 50, 75, 95, 130, 168, 209):
+        assert error(conformed[i], original[min(round(i * .72), 65)]) < 3
+    assert error(frames(comp.cover / "hero.png")[0], original[30]) < 3
+
+
+@pytest.mark.parametrize("bad", [
+    {"focus_box": {"x": .9, "y": .2, "w": .2, "h": .1}},
+    {"focus_box": {"x": 0, "y": 0, "w": .1, "h": 0}},
+    {"focus_label": "no target"}, {"loop": "true"},
+])
+def test_invalid_focus_or_loop(bad):
+    with pytest.raises(ValidationError):
+        AssetSpec(source="paper.png", **bad)
+
+
 @pytest.mark.parametrize("platform", ["douyin", "bilibili"])
-def test_showcase_browser_safety_and_caption_seeks(platform, tmp_path, settings):
+@pytest.mark.parametrize("persona", ["c2", "c3_a"])
+def test_showcase_browser_safety_and_caption_seeks(platform, persona, tmp_path, settings):
     if not tools.check_environment(Path(__file__).resolve().parents[1], settings.models)["chromium"]:
         pytest.skip("需要本地 Playwright 与 Chromium")
     shots = []
@@ -272,7 +369,12 @@ def test_showcase_browser_safety_and_caption_seeks(platform, tmp_path, settings)
              "-frames:v", "1", str(image)],
             check=True,
         )
-        shot = optics_shot(source=image.name)
+        opts = {} if not i else dict(
+            focus_box=dict(x=.68, y=.12, w=.25, h=.32), focus_label="微镜阵列",
+            credit_override="Fig. 1 · Nature Comm. 2024",
+        )
+        shot = optics_shot(source=image.name, **opts)
+        shot.headline = "商用数字微镜阵列的光能利用率"
         shot.segment_id = f"shot{i}"
         shot.narration = "光学系统的入瞳口径，决定了这个镜头在这个位置能接收的光束。"
         if i == 2:
@@ -281,10 +383,21 @@ def test_showcase_browser_safety_and_caption_seeks(platform, tmp_path, settings)
             })
         shots.append(shot)
     script = VideoScript(
-        script_id="capture", topic_id="test", persona_id="c3_a", platform=platform, segments=shots
+        script_id="capture", topic_id="test", persona_id=persona, platform=platform, segments=shots,
+        reference_card=ReferenceCard(
+            paper_title="Fast line-scanning holography & optical focus control in three dimensions",
+            journal="Nature Communications (2024)", doi="10.1234/example", note="示意图",
+        ) if persona == "c2" else None,
     )
     timeline = estimate_timeline(script)
     profile = settings.platforms[platform]
     assets = prepare_assets(script, timeline, profile, tmp_path, tmp_path)
     comp = compose(script, timeline, settings, tmp_path, assets)
+    assert (comp.cover / "hero.png").read_bytes() == (tmp_path / "shot0.png").read_bytes()
+    html = (comp.project / "index.html").read_text(encoding="utf8")
+    assert 'data-box="0.68,0.12,0.25,0.32"' in html and "微镜阵列</b>" in html
+    assert "Fig. 1 · Nature Comm. 2024" in html
+    assert ("光路建模与可视化：os-optics" in html) == (persona == "c2")
+    assert round(comp.duration * 1000) == timeline.duration_ms + (2000 if persona == "c2" else 0)
+    assert comp.times[-1][1] == timeline.duration_ms
     audit_layout(comp, timeline, profile, os.environ.copy())
