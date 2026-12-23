@@ -199,8 +199,10 @@ class AssetRequest(Contract):
     library_id: Id | None = None
     shoot: OpticsShoot | None = None
     loop: bool = Field(default=False, strict=True)
+    fit_duration: bool = Field(default=False, strict=True)
     focus_box: FocusBox | None = None
     focus_label: Text | None = None
+    show_credit: bool = Field(default=False, strict=True)
     credit_override: Text | None = None
     highlight: Text | None = None
     scroll: list[NonNegativeInt] = Field(default_factory=list)
@@ -228,6 +230,8 @@ class AssetRequest(Contract):
             raise ValueError("素材须且只能指定 source、library_id、shoot 三者之一")
         if self.focus_label and not self.focus_box:
             raise ValueError("focus_label 需要 focus_box")
+        if self.loop and self.fit_duration:
+            raise ValueError("单遍适配禁止循环")
         if self.loop and self.shoot and self.shoot.project:
             raise ValueError("工程直连现拍禁止循环")
         return self

@@ -11,7 +11,21 @@ body { background:var(--background); color:var(--foreground); font-family:var(--
     linear-gradient(140deg,var(--background) 30%,color-mix(in srgb,var(--background),black 42%));
   position:relative; isolation:isolate;
 }
-#root.light { --secondary:#295585; --warn:#962d34 }
+#root[data-theme="light"] {
+  --secondary:#295585; --warn:#962d34; --hair:#b5c8be; --glass:#fff;
+  --muted:#394940; background:var(--background); color:var(--foreground);
+}
+#root[data-theme="light"]::before { opacity:.23; background-size:48px 48px }
+#root[data-theme="light"] #safe :is(.stage,.metric) {
+  background:white; border:2px solid var(--hair); border-radius:6px;
+}
+#root[data-theme="light"] #captions { color:var(--foreground); text-shadow:none }
+#root[data-theme="light"] .live { color:var(--accent); box-shadow:inset 0 -6px #9ccbbb }
+#root[data-theme="light"] #progress i { background:#d0dcd4 }
+#root[data-theme="light"] #progress b { background:var(--accent) }
+#root.cover[data-theme="light"] h1 { color:var(--foreground); letter-spacing:3px; font-weight:800 }
+#root.cover[data-theme="light"] .heading { border-left:10px solid var(--accent) }
+#root[data-platform="bilibili"][data-skin="scope"]::before { opacity:.32; background-size:36px 36px }
 #root::before,.stage::before { content:""; position:absolute; inset:0; pointer-events:none }
 #root::before { opacity:.11; background-size:72px 72px;
   background-image:linear-gradient(var(--hair) 1px, transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px) }
@@ -44,7 +58,7 @@ h1 { font-size:65px; font-weight:800; letter-spacing:1px; line-height:1.24; whit
 .focus-box { position:absolute; border:3px solid #ffcf72; border-radius:5px;
   box-shadow:0 0 0 10000px rgba(5,12,27,.22), inset 0 0 14px #ffcf7233;
   pointer-events:none; opacity:0 }
-.focus-box b { position:absolute; background:#ffcf72; color:#151c2c; padding:4px 12px;
+.focus-box b { --focus-gap:18px; position:absolute; background:#ffcf72; color:#151c2c; padding:4px 12px;
   border-radius:4px; font:650 28px/1.35 var(--font-family); white-space:nowrap }
 .media img,.media video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
 .metrics { display:flex; flex-direction:column; gap:18px; min-width:0; min-height:0 }
@@ -105,8 +119,8 @@ h1 { font-size:65px; font-weight:800; letter-spacing:1px; line-height:1.24; whit
 #safe .stage.media_showcase { border:0; border-radius:0; background:var(--glass) }
 .media_showcase::before,.media_showcase::after,.showcase .note::before { display:none }
 .showcase .note { display:flex; align-items:center; gap:18px; min-width:0 }
-.showcase .credit { color:var(--accent); font:600 28px/1.3 Consolas,monospace;
-  letter-spacing:1px; white-space:nowrap }
+.showcase .credit { color:var(--muted); font-size:20px; font-weight:400; opacity:0.62;
+  letter-spacing:0.5px; white-space:nowrap }
 .portrait .scene.showcase { top:6.3%; bottom:17.8%; row-gap:8px;
   grid-template-rows:84px minmax(0,1fr) 44px 88px }
 .portrait .scene.showcase.no-metrics { grid-template-rows:84px minmax(0,1fr) 44px }

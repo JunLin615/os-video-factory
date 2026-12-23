@@ -77,10 +77,11 @@ def _polish(router: Router, context: dict, draft: str, banned: list[str]) -> str
 def _storyboard(router: Router, context: dict, narration: str, feedback: list[str]) -> Draft:
     request = {
         "instruction": "语音已定稿。只按语义和呼吸自然切成多个分镜，不为凑画面断开术语或数字。"
-        "建议每镜 3–6 秒一个自然意群，严禁为了凑分镜回改第二遍审校的口播用字。"
+        "像真人说话、观众听得懂最重要，保留的、了、把、来和自然语气词。时长和字数只作弹性参考，完整过程动画可以持续 8–20 秒或更久，严禁为了凑分镜回改第二遍审校的口播用字。"
         "严禁短片反复循环撑长句，优先用专属光路单遍现拍或论文原图。"
         "仅 c2 论文线可按事实包附上静止的 reference_card（默认 2 秒，论文题目、期刊、"
         "年份、DOI 和实际工具），信息不足就省略。无需念出，严禁口播末尾强行转折硬广 OS。"
+        "不要全程每镜挂 os-optics，只在部分核心绘图/光路仿真片段（每条 1–2 镜）按需用 credit_override: '使用 os-optics 绘制' 低调标注。"
         "每段 narration 必须是定稿中的连续原文，顺序拼接后逐字相同，连空格和标点都不能改。"
         "估计各段时长和段后停顿，给每段配短标题、画面说明和有事实支持的指标卡。"
         "HyperFrames 内置动效用 hyperframes_motion，光路用 optical_ray_diagram，"

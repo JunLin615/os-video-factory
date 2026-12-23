@@ -14,7 +14,7 @@ def words_for(tokens):
 
 
 @pytest.mark.parametrize("portrait", [True, False])
-@pytest.mark.parametrize("term", ["光学", "入瞳", "口径", "镜头", "数字微镜", "数值孔径", "吸光筒"])
+@pytest.mark.parametrize("term", ["光学", "入瞳", "口径", "镜头", "数字微镜", "数值孔径", "吸光筒", *"面包板 支杆座 调整架 功率计 光高尺 锁紧螺钉 双合透镜 胶合透镜 消光比 发散角 准直光 笼式结构 同轴度 弥散斑 透过率 冕牌 火石 毫弧度 消色差 光阑 球差 光斑".split()])
 def test_never_split_terms_or_retime_hanzi(term, portrait):
     budget = 12 if portrait else 17
     for offset in range(budget):

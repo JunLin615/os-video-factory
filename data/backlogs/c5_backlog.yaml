@@ -1,0 +1,371 @@
+# IP5（C5｜实验台与器件选型）首期 20 条内容大纲
+# 用途：给 c5_a（及后续 C5 账号）按大纲选题、整理事实资料并按平台分别写稿。
+# 规则：大纲和平台说明本身必须用平实工程中文书写，不写自媒体策划黑话，不预写口播整句。
+
+category: c5
+default_persona: c5_a
+version: 1
+
+platform_division:
+  default_coverage: all_three_platforms
+  priority_rule: 以像真人说话、听着顺耳、观众听得懂为唯一第一优先；不设硬性分镜秒数和死字数上限，绝不为了凑时长把句子砍碎或删掉“的/了/把/来”和语气词。
+  rule: 每条选题默认都做抖音、B 站、视频号三个独立版本，三平台的口播稿、视觉配色画风和动画编排互相独立，严禁一稿直接搬三处；视觉上优先用逐帧动态过程动画，淘汰整条靠静态图慢放大凑时长。
+  douyin:
+    audience: 光学相关专业的学生、光电工程师、对实验技术感兴趣的观众
+    format: 9:16 · 30fps · 弹性参考约 50~85 秒（不硬卡）
+    visual_style: 暗黑高对比实验台风（深炭黑底 + 荧光激光色光束与醒目动态演示）
+    cadence: 每天 1 条
+    approach: 开场直接抛一个常见实验疑问或现象，用放松自然的聊天口吻把核心做法讲清楚，不强行压缩短句。
+  bilibili:
+    audience: 高校光学硕博生、实验室一线做实验的人、开源工具用户
+    format: 16:9 · 60fps · 弹性参考约 2~4 分钟（讲透为止）
+    visual_style: 深蓝灰工程蓝图 / 示波器风（精密图纸格底 + 工程青蓝光线追迹与右侧参数栏）
+    cadence: 每天 1 条
+    approach: 观众愿意花几分钟把来龙去脉听完，适合把完整步骤、物理原因、具体数值和误差分析讲仔细。
+  weixin_channels:
+    audience: 课题组老师、项目负责人、光电企业研发主管和采购人员
+    format: 9:16 · 30fps · 弹性参考约 60~100 秒（不硬卡）
+    visual_style: 浅米白工业技术手册风（浅米白底 + 深炭黑主字 + 洁净白底光路与器件示意图）
+    cadence: 每天 1 条
+    approach: 方便随手转到课题组群或工作群里看；语速稳一点，少讲推导，多讲器件选型、采购核对和实验里容易出差错的环节。
+
+topics:
+  # ── 类 1｜光路装调与测量 ─────────────────────────────────────────────────
+  - topic_id: c5_01_dual_iris_collimation
+    pillar: 光路装调与测量
+    title: 用两个同轴光阑和功率计，把光路准直做成可量化的检查
+    depth: deep
+    priority: P0
+    source_note: 源自 c5_a 实际实验台操作
+    physics_points:
+      - 单用光高尺或肉眼看小孔容易受光斑边缘观感影响，几毫弧度的发散或偏轴很难看出来
+      - 用 30mm 笼式结构把两个可调光阑串在同一根机械轴上，保证同轴基准
+      - 先分别把功率计放在光阑 1 和光阑 2 后面，调小光阑直到刚好卡住光斑且透过率在 95% 以上（高斯光束截断半径约 1.22w），记下两个刻度
+      - 再按标定好的刻度同时打开两个光阑，在后面复测功率，如果总透过率还能保持在 90%~95%，就可以认为这段光路是准直的
+      - 两个光阑之间的距离 L 越大，对角度偏差 Δθ ≈ Δd / L 的检查越严格
+    platform_angles:
+      douyin: 直接讲别光靠眼睛盯光高尺看准直，用两个笼式同轴小孔配一个功率计，按 95% 透过率做定量判断的做法
+      bilibili: 完整讲清高斯光束 95% 功率截断半径、双孔间距 L 对角度灵敏度的影响、笼式同轴误差以及 4 步实操顺序
+      weixin_channels: 适合转给课题组新人参考，把平时凭感觉说“看着齐了”的准直检查，统一成可重复的 95% 功率验收步骤
+    visual_recipe:
+      primary: os_optics_project
+      scene: 激光源 → 准直镜 → 笼式双同轴光阑(间距 L) → 功率计；同一机位对照“准直光束通过双孔”与“轻微发散/偏轴被第二个光阑挡掉一部分”
+
+  - topic_id: c5_02_two_mirror_walking
+    pillar: 光路装调与测量
+    title: 两面反射镜调共轴：为什么总越调越歪，怎么按近远分离调
+    depth: intermediate
+    priority: P0
+    physics_points:
+      - 空间光束对齐要同时定住位置 (x, y) 和方向 (θx, θy) 四个自由度
+      - 近端反射镜 M1 负责把光调到近端小孔中心，远端反射镜 M2 负责把光调到远端小孔中心，来回两三轮就能收敛
+      - M1 和 M2 摆得太近时，动一面镜子对近孔和远孔的影响比例太接近，调很多轮也收不拢
+    platform_angles:
+      douyin: 讲清“近镜对近孔、远镜对远孔”的顺序，以及为什么两面反射镜不要摆得太近
+      bilibili: 用几何杠杆比例说明 M1/M2 间距过近导致不收敛的原因，配 3D 光路几轮迭代的过程动画
+      weixin_channels: 实验室新人第一次搭自由空间光路最常卡住的一步，讲清标准调节顺序
+    visual_recipe:
+      primary: os_optics_project
+      scene: 两面 45° 反射镜 + 近远两个光阑，演示光束经过几轮微调逐步落进双孔中心
+
+  - topic_id: c5_03_smf_coupling_debug
+    pillar: 光路装调与测量
+    title: 单模光纤耦合效率卡在 5% 上不去，按什么顺序排查到 70% 以上
+    depth: deep
+    priority: P0
+    physics_points:
+      - 单模光纤纤芯只有几微米（如 1550nm 约 9μm、780nm 约 5μm），对焦斑大小、模场直径匹配和入射角度都很敏感
+      - 耦合透镜焦距选错会让聚焦光斑和模场直径不匹配，哪怕对得再准，理论效率也上不去
+      - 常用排查顺序：从光纤另一端反向通红光做粗对 → 核对透镜焦距与数值孔径 → 扫 Z 轴离焦 → 双镜迭代走光 → 锁紧并复查回程差
+    platform_angles:
+      douyin: 功率卡在 5% 时先别盲拧五维架，先从另一端反向打一束红光把粗位置和焦距核对好
+      bilibili: 讲清模场直径公式选焦距、反向通红光粗对、五维架识别假峰的完整排查步骤
+      weixin_channels: 单模耦合最耗实验时间，把常用排查步骤整理成 5 步顺序，方便新手照着查
+    visual_recipe:
+      primary: os_optics_project
+      scene: 聚焦透镜 → 单模光纤端面，对比模场不匹配、离焦、倾角偏离三种耦合损耗情况
+
+  - topic_id: c5_04_shear_plate_collimation
+    pillar: 光路装调与测量
+    title: 用剪切干涉仪看准直：条纹转了 10 度，透镜该往前还是往后挪
+    depth: deep
+    priority: P1
+    physics_points:
+      - 楔形平行平板前后表面反射光叠加产生横向剪切干涉条纹
+      - 条纹和参考刻线平行表示准直，顺时针或逆时针偏转分别对应发散和会聚波前
+      - 小口径光束或相干长度很短的光源在剪切板上条纹对比度低，容易误判
+    platform_angles:
+      douyin: 看懂剪切干涉仪条纹偏转方向，不用盲试就能判断透镜该往哪边调
+      bilibili: 解释条纹倾角与波前曲率半径的对应关系，演示透镜离焦前后条纹如何转动
+      weixin_channels: 桌面空间紧张时替代长距离拉光路测准直的常用小工具和注意事项
+    visual_recipe:
+      primary: os_optics_project
+      scene: 准直透镜离焦前、准直态、离焦后三组光路与对应条纹偏转方向
+
+  - topic_id: c5_05_beam_drift_troubleshooting
+    pillar: 光路装调与测量
+    title: 光斑每隔几分钟就往一边偏，先别动镜架，按这 3 步排查
+    depth: intermediate
+    priority: P1
+    physics_points:
+      - 空调间歇送风会让空气折射率和金属支杆温度周期性变化
+      - 激光器刚开机前 30 分钟内部热平衡未稳定，指向会持续漂移
+      - 排查顺序：先加遮风罩看周期波动有没有消失 → 检查激光器预热时间 → 最后再查镜架弹簧和锁紧件
+    platform_angles:
+      douyin: 调好的光斑隔几分钟就偏一点，别急着拧镜架，先看看是不是空调送风或激光器没预热稳
+      bilibili: 根据漂移时间周期区分气流扰动、热膨胀和机械蠕变，讲清遮风罩与预热检查办法
+      weixin_channels: 长时采集实验不稳定的常见环境原因，给出排查顺序减少反复重调
+    visual_recipe:
+      primary: os_optics_media
+      scene: 冷原子平台局部画面 + 不同扰动对应的漂移曲线对照
+
+  # ── 类 2｜光学元件选型 ───────────────────────────────────────────────────
+  - topic_id: c5_06_pbs_extinction_trap
+    pillar: 光学元件选型
+    title: 偏振分束棱镜的透射端和反射端，消光比为什么差这么多
+    depth: deep
+    priority: P0
+    physics_points:
+      - 立方 PBS 在设计波长下对 p 光透射率很高（通常 >95%），但仍有 2%~5% 的 p 光被反射进反射端
+      - 因此透射端消光比能到 1000:1，而反射端消光比往往只有 20:1 到 100:1
+      - 需要高偏振纯度时，反射端后面必须补一片偏振片，或者改用沃拉斯顿棱镜、格兰泰勒棱镜
+    platform_angles:
+      douyin: 拿 PBS 反射端做偏振实验总消不干净，看看规格书就会发现反射端消光比本来就只有 20 比 1 左右
+      bilibili: 从多层介质分光膜反射率解释透射端与反射端消光比差几十倍的原因，并对比补救器件
+      weixin_channels: 偏振光路选型提醒：立方 PBS 的反射端不能直接当高消光比偏振器用，下单时要配齐清理偏振片
+    visual_recipe:
+      primary: os_optics_project
+      scene: p/s 双偏振光入射 PBS 立方体，对比透射端纯 p 光与反射端混入残余 p 光的成分
+
+  - topic_id: c5_07_achromatic_doublet_orientation
+    pillar: 光学元件选型
+    title: 消色差胶合双合透镜不要装反：装反以后焦斑会大多少
+    depth: deep
+    priority: P0
+    physics_points:
+      - 消色差双合透镜由冕牌凸透镜和火石凹/弯月透镜胶合而成，通常按无穷远共轭设计
+      - 平行光应从曲率更鼓的凸面一侧入射，让光线在几个面上的偏折分摊得更均匀
+      - 装反以后三阶球差会明显变大，聚焦光斑尺寸扩大数倍，在高数值孔径聚焦或光纤耦合里影响很大
+    platform_angles:
+      douyin: 胶合透镜正反长得差不多，但装反以后球差立刻变大，记住平行光从更鼓的那一面进
+      bilibili: 用 os-optics 对同一片消色差双合透镜正装和反装做光线追迹与点列图 RMS 对比
+      weixin_channels: 实验台常见装反失误，讲清辨认正反面的方法和采购时留意镜框方向标注
+    visual_recipe:
+      primary: os_optics_project
+      scene: 同一片胶合双合透镜正装与反装同机位光线追迹对比，直观展示焦点弥散变化
+
+  - topic_id: c5_08_dielectric_vs_metallic_mirror
+    pillar: 光学元件选型
+    title: 介质膜反射镜和银镜、金镜、铝镜，按波段和偏振该怎么选
+    depth: deep
+    priority: P1
+    physics_points:
+      - 宽带介质膜在标称波段内反射率超过 99%、损伤阈值高，但对入射角敏感，且容易引入 S/P 偏振相位差和超快色散
+      - 保护银镜在可见到近红外波段反射率高、对角度宽容，但怕潮湿氧化；保护金镜适合中远红外；紫外常用增强铝
+    platform_angles:
+      douyin: 反射镜不是越贵的介质膜越好，遇到宽波段、非 45 度入射或者保偏需求，金属镜往往更省心
+      bilibili: 按波段、入射角范围、偏振相位差和损伤阈值四个条件对比四类反射镜怎么挑
+      weixin_channels: 采购反射镜时的对照清单：不同波长和激光功率下怎么配最合适、不花冤枉钱
+    visual_recipe:
+      primary: os_optics_media
+      scene: mirror 实物近景 + 四类镀膜反射率与角度特性对照图
+
+  - topic_id: c5_09_dichroic_angle_shift
+    pillar: 光学元件选型
+    title: 二向色镜入射角偏了 2 度，截止波长和偏振分光会变多少
+    depth: deep
+    priority: P1
+    physics_points:
+      - 45° 二向色镜的多层膜有效光程随入射角变化，角度偏离两三度就会让截止边明显偏移
+      - 过渡带附近同时存在 S 光和 P 光截止边错开的问题，容易引起荧光或双色合束漏光
+    platform_angles:
+      douyin: 二向色镜稍微装歪两三度，不只是光路偏了，截止波长也会跟着挪位导致漏光
+      bilibili: 结合双色分光 3D 光路讲清 45° 二向色镜角度偏差和 S/P 偏振分裂的定量影响
+      weixin_channels: 选二向色镜时别把截止波长贴着激光波长买，留出足够过渡带余量减少装调敏感度
+    visual_recipe:
+      primary: os_optics_media
+      scene: split / split_in 双色分光 3D 画面 + 截止波长偏移示意
+
+  - topic_id: c5_10_narrowband_filter_tilt
+    pillar: 光学元件选型
+    title: 窄带滤光片稍微倾斜一点，中心波长为什么会向短波移动
+    depth: intermediate
+    priority: P1
+    physics_points:
+      - 干涉型窄带滤光片满足 λ(θ) = λ0 * sqrt(1 - sin²θ / n_eff²)，倾斜一定导致中心波长蓝移
+      - 发散光直接过超窄带滤光片会让不同角度光线对应不同通带，透过率下降，应放在准直光路里
+      - 实验上也常故意买波长略长几纳米的滤光片，靠小角度倾斜微调对准目标波长
+    platform_angles:
+      douyin: 窄带滤光片一放进聚焦光路就不好使，因为它只适合准直光，光一斜中心波长就往短波跑
+      bilibili: 讲清倾角蓝移公式、光束发散角限制，以及反过来利用小倾角微调中心波长的做法
+      weixin_channels: 光谱与拉曼系统选型和摆放注意事项：窄带滤光片放准直段，选型时看清有效折射率
+    visual_recipe:
+      primary: os_optics_project
+      scene: 平行光正入射、倾斜入射与聚焦光入射三种状态对比
+
+  - topic_id: c5_11_waveplate_zero_vs_multi_order
+    pillar: 光学元件选型
+    title: 零级波片比多级波片贵一倍，到底什么实验必须买零级
+    depth: deep
+    priority: P2
+    physics_points:
+      - 多级波片总相位延迟包含很多个整波长，温度变化几度或波长略有偏差时，误差会按阶数放大
+      - 零级波片（胶合、空气隙或真零级）对温度和波长变化宽容得多；高功率脉冲激光还要避开胶合层选空气隙或光胶
+    platform_angles:
+      douyin: 买便宜的多级波片做精密偏振实验，下午室温变三度，线偏振可能就偏成椭圆偏振了
+      bilibili: 对比多级、胶合零级、空气隙零级和真零级波片的温漂、带宽与高功率适用范围
+      weixin_channels: 波片采购参考：普通粗调买多级够用，精密偏振和高功率激光直接上零级空气隙更省事
+    visual_recipe:
+      primary: os_optics_project
+      scene: 温度变化下多级与零级波片出射偏振态对比 + 结构剖面
+
+  # ── 类 3｜光机结构与台面安装 ─────────────────────────────────────────────
+  - topic_id: c5_12_steel_vs_aluminum_post
+    pillar: 光机结构与台面安装
+    title: 不锈钢支杆和铝合金支杆：长光路实验为什么一般选不锈钢
+    depth: intermediate
+    priority: P1
+    physics_points:
+      - 铝合金线膨胀系数约 23×10⁻⁶/K，不锈钢约 11~17×10⁻⁶/K；100mm 高度温差 2°C 时铝杆轴向多伸长数微米
+      - 杨氏模量钢约 200 GPa、铝约 69 GPa，刚度差近三倍，长支杆用钢抗微振动更稳
+    platform_angles:
+      douyin: 铝合金支杆又轻又便宜，为什么干涉和冷原子实验台大多还是用不锈钢支杆
+      bilibili: 对比钢和铝的热膨胀系数与杨氏模量，算清温差和桌面微振在长光路里的放大效应
+      weixin_channels: 光机采购选材建议：短光路普通搭建可用铝，长光路和干涉台面直接选不锈钢更稳妥
+    visual_recipe:
+      primary: os_optics_media
+      scene: explode 支杆局部 focus_box + 钢与铝热膨胀、刚度参数对照
+
+  - topic_id: c5_13_mount_lock_screw_shift
+    pillar: 光机结构与台面安装
+    title: 镜架调好后一拧锁定螺钉光斑就偏，该怎么选和怎么锁
+    depth: intermediate
+    priority: P1
+    physics_points:
+      - 普通金属顶丝直接侧顶丝杆会带出侧向力，一锁紧光斑就跳偏
+      - 选带尼龙头顶丝、锁紧螺母或柔性夹紧槽的镜架偏移小很多，锁紧时要轻带并边看探测器边微补
+    platform_angles:
+      douyin: 光斑明明调进探测器中心了，锁紧螺钉一拧就偏半毫米，其实是顶丝结构带的侧向力
+      bilibili: 拆解普通顶丝、锁紧螺母和柔性夹紧三种镜架锁紧方式的力学差别与锁紧手法
+      weixin_channels: 选精密调整架时多看一眼锁紧结构，比事后反复重调省下不少时间
+    visual_recipe:
+      primary: os_optics_media
+      scene: mirror 细牙旋钮与锁紧螺母局部 focus_box 放大
+
+  - topic_id: c5_14_cage_vs_post_bench
+    pillar: 光机结构与台面安装
+    title: 30mm 笼式系统和传统立柱，各适合搭哪类光路
+    depth: intermediate
+    priority: P1
+    physics_points:
+      - 笼式系统同轴度好、省桌面空间，适合做紧凑共轴模块和光纤耦合组件
+      - 但遇到非 90° 折转、大口径元件或需要经常拆换中间镜片时，笼杆拆装很麻烦
+      - 常见做法是局部共轴段用笼式模块，大范围折转回归面包板立柱
+    platform_angles:
+      douyin: 笼式系统搭出来很整齐，但如果中间那片透镜经常要拆下来换，拆笼杆会非常费劲
+      bilibili: 对比 30mm/60mm 笼式和传统立柱在同轴精度、改光路灵活性上的区别，给出混搭思路
+      weixin_channels: 搭实验台前的结构选型：哪些模块用笼式省时间，哪些段留给面包板立柱更好维护
+    visual_recipe:
+      primary: os_optics_media
+      scene: mount 面包板装配图 + 同轴模块对照
+
+  - topic_id: c5_15_retaining_ring_stress
+    pillar: 光机结构与台面安装
+    title: 反射镜或波片的压圈拧太紧，为什么会把面形和偏振搞坏
+    depth: deep
+    priority: P2
+    physics_points:
+      - 压圈拧得过死或单点顶丝顶太紧，会把 λ/10 级平面镜压弯，引入像散和应力双折射
+      - 装高精平面镜一般加 O 型圈缓冲或三点柔性胶固定，拧到镜片刚好不晃动就行
+    platform_angles:
+      douyin: 几千块买的高精度平面镜，压圈一使劲拧死，镜面被压变形以后指标就保不住了
+      bilibili: 说明机械夹持应力引入像散与应力双折射的原理，演示加 O 型圈和正确拧紧程度
+      weixin_channels: 精密镜片装配注意事项：高面形精度元件不要靠使劲拧死压圈固定
+    visual_recipe:
+      primary: os_optics_media
+      scene: explode 镜片与镜架卡槽局部 focus_box + 面形变形示意
+
+  # ── 类 4｜激光功率测量与安全 ─────────────────────────────────────────────
+  - topic_id: c5_16_power_meter_head_selection
+    pillar: 激光功率测量与安全
+    title: 功率计的光电二极管探头和热电堆探头，怎么选才不会测不准或烧探头
+    depth: deep
+    priority: P0
+    physics_points:
+      - 光电二极管探头灵敏度高（nW 到 mW 级）、响应快，但超过几十毫瓦不加衰减容易饱和甚至烧坏，且必须设对校准波长
+      - 热电堆探头波段宽、能扛瓦级到百瓦级功率，但响应慢（几秒级），容易受气流和手温影响漂移
+    platform_angles:
+      douyin: 拿光电二极管探头直接测几百毫瓦激光，要么读数饱和不准，要么直接把几千块的探头烧掉
+      bilibili: 详细对比光电二极管、热电堆和热释电三种探头的量程、波长响应、响应时间以及脉冲适用范围
+      weixin_channels: 实验室买功率计参考：一台表头配哪两颗探头，能覆盖组里大多数测量场景又不容易用坏
+    visual_recipe:
+      primary: os_optics_project
+      scene: 激光束配合衰减片进不同探头 + 量程与波长响应对比图
+
+  - topic_id: c5_17_camera_beam_profiler_nd
+    pillar: 激光功率测量与安全
+    title: 用工业相机测激光光斑，衰减片怎么放、像素过饱和为什么测不准
+    depth: deep
+    priority: P1
+    physics_points:
+      - 像素一旦饱和变平顶，拟合出来的 1/e² 光斑直径会明显偏大，也会掩盖真实的中心热斑
+      - 高功率激光不能直接怼吸收型 ND 衰减片（容易热透镜或炸裂），应先用未镀膜楔形玻璃取样反射降功率，再加衰减片
+      - 相机靶面前的保护玻璃容易产生平行板干涉条纹，测相干光斑一般需要拆掉或选无窗相机
+    platform_angles:
+      douyin: 用相机拍出来的激光光斑看着又大又圆，先检查中心像素是不是已经过饱和平顶了
+      bilibili: 讲清楔形片取样降功率、衰减片顺序、拆保护玻璃去干涉条纹以及真实 1/e² 拟合要点
+      weixin_channels: 激光光斑质量验收注意事项：没核查像素饱和度的相机截图不能当有效光斑报告
+    visual_recipe:
+      primary: os_optics_project
+      scene: 楔形玻璃取样光路 + 正常高斯光斑与饱和平顶轮廓对比
+
+  - topic_id: c5_18_lidt_cw_vs_pulsed
+    pillar: 激光功率测量与安全
+    title: 同样 1W 平均功率，连续光没事，飞秒脉冲为什么一下就把镜片打坏
+    depth: deep
+    priority: P1
+    physics_points:
+      - 损伤阈值（LIDT）对连续光看功率密度（W/cm²），对纳秒、皮秒、飞秒脉冲看能量密度（J/cm²）和脉宽关系
+      - 平均功率 1W、脉宽 100fs、重频 1kHz 的飞秒激光，单脉冲峰值功率可达 10 GW，很容易击穿膜层
+      - 选型时要按光斑最小直径、脉宽和重复频率核算峰值通量，不能只看平均功率
+    platform_angles:
+      douyin: 平均功率都是 1 瓦，连续激光照很久没事，换飞秒脉冲一开镜片马上出白点，差别在峰值功率
+      bilibili: 带着读懂规格书上的 LIDT 参数，把平均功率、重频、脉宽和光斑大小换算成实际通量
+      weixin_channels: 超快激光选镜片提醒：按平均功率挑镀膜很容易打坏镜片，下单前要按脉冲通量复核
+    visual_recipe:
+      primary: os_optics_media
+      scene: 聚焦镜面局部 focus_box + 连续光与飞秒脉冲峰值功率对比
+
+  # ── 类 5｜实验台规划与采购 ───────────────────────────────────────────────
+  - topic_id: c5_19_optomech_budget_80pct
+    pillar: 实验台规划与采购
+    title: 搭一套光学实验台，为什么很大一部分预算都花在了光机件上
+    depth: intermediate
+    priority: P2
+    physics_points:
+      - 一片标准反射镜可能只要几百元，但配套的精密调整架、不锈钢支杆、支杆座和压块加起来常常是镜片的好几倍
+      - 上百个元件的复杂实验台里，机械稳定性和可调自由度直接决定光路能不能长期稳住
+    platform_angles:
+      douyin: 一片反射镜只要三百块，但把它稳稳装到实验台上，配套光机件往往要花掉一两千
+      bilibili: 拿 357 元件冷原子平台的纯光机骨架做结构拆解，讲清哪些自由度必须花钱、哪些可以简化
+      weixin_channels: 课题组和研发团队做实验台预算时的参考：光机件预算不能按玻璃镜片价格估算
+    visual_recipe:
+      primary: os_optics_media
+      scene: bare（357 元件纯光机骨架）与 atom（含光路全景）同一机位对照 + explode 拆解
+
+  - topic_id: c5_20_breadboard_interference_check
+    pillar: 实验台规划与采购
+    title: 下单前核对这 3 项台面尺寸，少走大部分装配返工
+    depth: intermediate
+    priority: P2
+    physics_points:
+      - 公制 M6（25mm 孔距）和英制 1/4-20（25.4mm 孔距）混买后螺纹装不上去
+      - 从俯视图提前检查长槽底座、压块和相邻镜架以及光轴高度会不会互相挡住
+      - 高功率折转光路提前留出反射镜背面漏光的挡光板位置
+    platform_angles:
+      douyin: 光路图画得很顺，器件到齐一装底座全撞在一起，下单前核对这 3 个尺寸就能省不少事
+      bilibili: 从平面光路图过渡到三维面包板实装，演示怎么提前核对孔位干涉、通光高度和器件清单
+      weixin_channels: 实验室采购下单前检查表：公英制螺纹、孔位干涉和挡光空间，方便直接转群提醒
+    visual_recipe:
+      primary: os_optics_media
+      scene: mount（三维装配）切到 plan（俯视孔位 focus_box 核对）

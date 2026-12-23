@@ -1,11 +1,15 @@
-"""Qwen voice enrollment and per-shot synthesis via DashScope's HTTP API."""
+"""Qwen voice enrollment and paragraph synthesis via DashScope's HTTP API."""
 
 import asyncio
 import base64
+import json
 import mimetypes
 import os
 import re
+import struct
 import time
+import unicodedata
+from collections import deque
 from functools import partial
 from pathlib import Path
 
@@ -13,7 +17,7 @@ import httpx
 
 from core.audio.base import TTSProvider
 from core.audio.edge import split_sentence
-from core.audio.pcm import assemble, decode_audio
+from core.audio.pcm import RATE, Boundaries, align_words, assemble, decode_audio, valley_cuts
 from core.config import DEFAULT_VC_MODEL
 from core.models import AudioTimeline, SegmentTiming, Shot, VideoScript, WordTiming
 from core.storage import load_environment, project_root
@@ -145,40 +149,180 @@ async def _audio_bytes(client: httpx.AsyncClient, output: dict) -> bytes:
     raise ValueError("百炼响应缺少 output.audio.url 或 output.audio.data")
 
 
-def _estimate(shot: Shot, start_ms: int, end_ms: int) -> tuple[list[WordTiming], SegmentTiming]:
+def _estimate(shot: Shot, pcm: bytes, start_ms: int, end_ms: int) -> tuple[list[WordTiming], SegmentTiming]:
     # Only the clip boundaries are measured. Keep the original text for captions.
     segment = SegmentTiming(
         segment_id=shot.segment_id, text=shot.narration, start_ms=start_ms, end_ms=end_ms
     )
-    return split_sentence(segment), segment
+    return align_words(pcm, split_sentence(segment)), segment
+
+
+def _clean(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
+
+
+def _sse(response: httpx.Response) -> tuple[bytes, list[tuple[str, int, int]]]:
+    audio = bytearray()
+    records = set()
+    for line in response.iter_lines():
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if not data or data == "[DONE]":
+            continue
+        try:
+            output = json.loads(data)["output"]
+            chunk = (output.get("audio") or {}).get("data")
+            if chunk:
+                audio.extend(base64.b64decode(chunk, validate=True))
+            if output.get("type") == "sentence-end":
+                for word in output["sentence"]["words"]:
+                    key = _clean(word["text"])
+                    if key:
+                        records.add((int(word["begin_time"]), int(word["end_time"]), key))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise ValueError("百炼 SSE 事件格式错误或合成失败") from None
+
+    # Streaming WAV length fields can be placeholders. Count the actual samples.
+    if audio.startswith(b"RIFF"):
+        if (len(audio) < 44 or audio[8:16] != b"WAVEfmt " or audio[36:40] != b"data"
+                or struct.unpack_from("<IHHIIHH", audio, 16) != (16, 1, 1, RATE, RATE*2, 2, 16)):
+            raise ValueError("百炼 SSE WAV 格式不是 24kHz 单声道 16-bit PCM")
+        del audio[:44]
+    if not audio or len(audio) % 2:
+        raise ValueError("百炼 SSE PCM 为空或采样不完整")
+    duration = len(audio) * 1000 // (2 * RATE)
+    words = []
+    previous = 0
+    for begin, end, key in sorted(records):
+        begin, end = max(previous, begin), min(duration, end)
+        if begin < end:
+            words.append((key, begin, end))
+            previous = end
+    return bytes(audio), words
+
+
+def _measured(shot: Shot, tokens: list[WordTiming], cut_ms: int, start: int, end: int):
+    # The sample clock includes pauses and all previous requests.
+    offset = start - cut_ms
+    words = [w.model_copy(update={"start_ms": w.start_ms + offset, "end_ms": w.end_ms + offset})
+             for w in tokens]
+    return words, SegmentTiming(segment_id=shot.segment_id, text=shot.narration,
+                                start_ms=words[0].start_ms, end_ms=words[-1].end_ms)
 
 
 class DashScopeVCProvider(TTSProvider):
+    def _native(self, shots: list[Shot], words: list[tuple[str, int, int]]):
+        # Intersect display-unit and provider-token boundaries in spoken text.
+        # A pronunciation expansion gets one span covering all its native words.
+        terms = sorted(self.lexicon, key=len, reverse=True)
+        pattern = re.compile("|".join([*map(re.escape, terms), r"(?s:.)"]))
+        stream = "".join(key for key, _, _ in words)
+        cursor = index = 0
+        result = []
+        for shot in shots:
+            consumed = cursor
+            units = {}
+            for match in pattern.finditer(shot.narration):
+                original = match[0]
+                spoken = _clean(self.preprocess(original))
+                if not stream.startswith(spoken, cursor):
+                    raise ValueError(f"百炼逐字内容与分镜不符 {shot.segment_id}")
+                # Keep every unchanged character, including the 铷 in 铷87.
+                prefix = 0
+                for i, char in enumerate(original, 1):
+                    key = _clean(char)
+                    if not spoken.startswith(key, prefix):
+                        break
+                    prefix += len(key)
+                    units[cursor + prefix] = match.start() + i
+                cursor += len(spoken)
+                units[cursor] = match.end()
+            tokens = []
+            pos = 0
+            while consumed < cursor:
+                begin = words[index][1]
+                while True:
+                    key, _, end = words[index]
+                    index += 1
+                    consumed += len(key)
+                    if consumed > cursor:
+                        raise ValueError("百炼单词跨越分镜，缺少精确切点")
+                    if consumed in units:
+                        break
+                stop = units[consumed]
+                tokens.append(WordTiming(segment_id=shot.segment_id, text=shot.narration[pos:stop],
+                                         start_ms=begin, end_ms=end))
+                pos = stop
+            if not tokens:
+                raise ValueError(f"百炼缺少分镜逐字时间戳 {shot.segment_id}")
+            result.append(tokens)
+        if index != len(words):
+            raise ValueError("百炼逐字时间戳存在多余内容")
+        return result
+
     async def synthesize(self, script: VideoScript, out: Path) -> AudioTimeline:
         base, headers = _connection()
+        headers["X-DashScope-SSE"] = "enable"
         voice = _voice_id(self.voice.voice)
         async with httpx.AsyncClient(timeout=120) as client:
 
+            blocks: list[list[Shot]] = []
+            block_length = 0
+            for i, shot in enumerate(script.segments):
+                text = self.preprocess(shot.narration)
+                if (not blocks or script.segments[i-1].pause_after_ms >= 600
+                        or block_length + len(text) > 450):
+                    blocks.append([])
+                    block_length = 0
+                blocks[-1].append(shot)
+                block_length += len(text)
+
+            remaining = iter(blocks)
+            pending: deque[tuple[bytes, Boundaries]] = deque()
+
             async def segment_audio(shot: Shot):
+                if pending:
+                    return pending.popleft()
+                shots = next(remaining)
+                block = [self.preprocess(s.narration) for s in shots]
                 payload = {
                     "model": self.voice.model,
+                    "parameters": {"word_timestamp_enabled": True},
                     "input": {
-                        "text": self.preprocess(shot.narration),
+                        "text": "".join(block),
                         "voice": voice,
                         "language_type": self.voice.language,
                     },
                 }
                 if self.voice.rate_pct:
                     rate = round(max(0.5, min(2.0, 1.0 + self.voice.rate_pct / 100.0)), 2)
-                    payload["parameters"] = {"rate": rate}
+                    payload["parameters"]["rate"] = rate
                 try:
                     response = await client.post(base + SPEECH_PATH, headers=headers, json=payload)
+                    if not response.is_success:
+                        raise RuntimeError(f"百炼请求失败 HTTP {response.status_code}")
+                    if ("text/event-stream" in response.headers.get("content-type", "").lower()
+                            or re.search(rb"(?m)^\s*data:", response.content)):
+                        pcm, words = _sse(response)
+                        groups = self._native(shots, words)
+                        cuts_ms = [0, *(group[0].start_ms for group in groups[1:])]
+                        cuts = [ms * RATE // 1000 for ms in cuts_ms] + [len(pcm) // 2]
+                        for i, group in enumerate(groups):
+                            clip = pcm[2 * cuts[i]:2 * cuts[i + 1]]
+                            pending.append((clip, partial(_measured, shots[i], group, cuts_ms[i])))
+                        return pending.popleft()
                     audio = await _audio_bytes(client, _output(response))
                 except (httpx.HTTPError, httpx.InvalidURL) as exc:
                     raise RuntimeError(
                         f"百炼语音请求失败 {shot.segment_id} {type(exc).__name__}"
                     ) from None
                 pcm = await asyncio.to_thread(decode_audio, audio)
-                return pcm, partial(_estimate, shot)
+                cuts = await asyncio.to_thread(valley_cuts, pcm, block)
+                for item, a, b in zip(shots, cuts, cuts[1:]):
+                    clip = pcm[2*a:2*b]
+                    pending.append((clip, partial(_estimate, item, clip)))
+                return pending.popleft()
 
-            return await assemble(script, out, segment_audio)
+            return await assemble(script, out, segment_audio, pause_floor_ms=600)

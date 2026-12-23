@@ -53,11 +53,14 @@ def cover_frame(source: Path, target: Path) -> None:
 
 
 def prepare_video(
-    source: Path, target: Path, seconds: float, fps: int, *, loop: bool = False
+    source: Path, target: Path, seconds: float, fps: int, *, loop: bool = False, fit: bool = False
 ) -> tuple[Path, str]:
     """Conform once. Bake the final frame into the clip for frame-accurate random seeks."""
     duration = _seconds(source)
     rate = duration / seconds
+    if fit:
+        shutil.copyfile(source, target)
+        return target, f'data-playback-rate="{rate:.9f}"'
     frames = round(duration * fps)
     if rate >= 1 or (not loop and rate >= 0.65) or (loop and frames < 6):
         shutil.copyfile(source, target)

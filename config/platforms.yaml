@@ -5,7 +5,7 @@ douyin:
   height: 1920
   fps: 30
   safe_margin: {top: 0.08, right: 0.15, bottom: 0.20, left: 0.06}
-  duration_s: [40, 90]
+  duration_s: [40, 110]
   special_duration_s: [120, 180]
   lufs: -14
   variations: {scale: [1.0, 1.008], brightness: [-0.01, 0.01], audio_gain_db: [-0.2, 0.2]}
@@ -17,7 +17,7 @@ bilibili:
   height: 1080
   fps: 60
   safe_margin: {top: 0.08, right: 0.05, bottom: 0.13, left: 0.05}
-  duration_s: [150, 360]
+  duration_s: [110, 360]
   special_duration_s: [90, 180]
   lufs: -16
   variations: {scale: [1.0, 1.003], brightness: [-0.005, 0.005], audio_gain_db: [-0.1, 0.1]}

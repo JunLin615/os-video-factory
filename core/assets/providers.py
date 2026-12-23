@@ -9,13 +9,20 @@ from core.config import PlatformProfile
 from core.models import AudioTimeline, Shot, VideoScript
 
 
+def _credit(shot: Shot, default: str) -> str:
+    asset = shot.asset
+    if asset and asset.credit_override is not None:
+        return asset.credit_override
+    return default if asset and asset.show_credit else ""
+
+
 class LocalBrollProvider(AssetProvider):
     credit = "B-ROLL"
 
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
         if not shot.asset or not shot.asset.source:
             raise ValueError(f"{shot.segment_id} 需要 asset.source")
-        return AssetBundle.open(context.base / shot.asset.source, shot.asset.credit_override or self.credit)
+        return AssetBundle.open(context.base / shot.asset.source, _credit(shot, self.credit))
 
 
 class OsOpticsAssetProvider(LocalBrollProvider):
@@ -28,12 +35,10 @@ class OsOpticsAssetProvider(LocalBrollProvider):
         self.command = tuple(export_command)
 
     def prepare(self, shot: Shot, context: AssetContext) -> AssetBundle:
-        credit = (shot.asset and shot.asset.credit_override) or self.credit
+        credit = _credit(shot, self.credit)
         if shot.asset and shot.asset.library_id:
             return AssetBundle.open(library_path(shot.asset.library_id), credit)
         if shot.asset and shot.asset.shoot:
-            if shot.asset.shoot.project and self.credit not in credit:
-                credit = f"{credit} · {self.credit}"
             return AssetBundle.open(shoot(shot.asset.shoot, context), credit)
         if not self.command:
             if not shot.asset:
@@ -69,7 +74,7 @@ class PlaywrightAssetProvider(AssetProvider):
             highlight=asset.highlight,
             duration=context.duration_ms / 1000,
         )
-        return AssetBundle.open(path, asset.credit_override or "WEB CAPTURE")
+        return AssetBundle.open(path, _credit(shot, "WEB CAPTURE"))
 
 
 class LocalVideoGenProvider(AssetProvider):

@@ -78,6 +78,11 @@
           "title": "Loop",
           "type": "boolean"
         },
+        "fit_duration": {
+          "default": false,
+          "title": "Fit Duration",
+          "type": "boolean"
+        },
         "focus_box": {
           "anyOf": [
             {
@@ -101,6 +106,11 @@
           ],
           "default": null,
           "title": "Focus Label"
+        },
+        "show_credit": {
+          "default": false,
+          "title": "Show Credit",
+          "type": "boolean"
         },
         "credit_override": {
           "anyOf": [

@@ -114,21 +114,21 @@ def test_vc_persona_rate_only(workspace, monkeypatch, script, settings, pct, rat
         httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
     )
     asyncio.run(create_provider(script, settings).synthesize(script, workspace / "audio"))
-    assert len(posts) == 2
+    assert len(posts) == 1
     for body in posts:
         assert "rate" not in body["input"]
         assert body["input"]["voice"] == "test-voice"
-        if rate is None:
-            assert "parameters" not in body
-        else:
-            assert body["parameters"] == {"rate": rate}
+        expected = {"word_timestamp_enabled": True}
+        if rate is not None:
+            expected["rate"] = rate
+        assert body["parameters"] == expected
 
 
 @pytest.mark.parametrize("direct", [False, True])
 def test_synthesis_captions_and_sample_clock(workspace, monkeypatch, settings, script, direct):
     script.persona_id = "c0"
     script.segments[0].narration = "铷87，试试。"
-    script.segments[0].pause_after_ms = 173
+    script.segments[0].pause_after_ms = 600
     script.segments[1].narration = "RF85 F1.2，差不多。"
     script.segments[1].pause_after_ms = 1500
     if direct:
@@ -164,6 +164,7 @@ def test_synthesis_captions_and_sample_clock(workspace, monkeypatch, settings, s
     timeline = asyncio.run(create_provider(script, settings).synthesize(script, out))
     assert posts == [
         {
+            "parameters": {"word_timestamp_enabled": True},
             "model": "custom-model" if direct else MODEL,
             "input": {
                 "text": line,
@@ -174,19 +175,19 @@ def test_synthesis_captions_and_sample_clock(workspace, monkeypatch, settings, s
         for line in ["铷八十七，试试。", "RF85 F1.2，差不多。"]
     ]
     # Each clip contains a fractional millisecond. Only the cumulative frame count is rounded.
-    assert [(s.start_ms, s.end_ms) for s in timeline.segments] == [(0, 200), (373, 674)]
-    assert timeline.duration_ms == 674
-    assert timeline.words[0].start_ms == 0 and timeline.words[-1].end_ms == 674
+    assert [(s.start_ms, s.end_ms) for s in timeline.segments] == [(0, 200), (800, 1101)]
+    assert timeline.duration_ms == 1101
+    assert timeline.words[0].start_ms == 0 and timeline.words[-1].end_ms == 1101
     assert timeline.words[1].text == "87，"
     assert "RF85 F1.2，" in [w.text for w in timeline.words]
     assert caption_pages(timeline, True)[0]["pause_after"] == [timeline.words[1].end_ms]
     assert read_model(out / "timeline.json", AudioTimeline) == timeline
     with wave.open(str(out / timeline.audio_path)) as wav:
         assert wav.getparams()[:3] == (1, 2, 24000)
-        assert wav.getnframes() == 674 * 24
+        assert wav.getnframes() == 1101 * 24
         wav.setpos(4811)
         assert wav.readframes(1) != bytes(2)
-        assert wav.readframes(173 * 24) == bytes(173 * 48)
+        assert wav.readframes(600 * 24) == bytes(600 * 48)
         assert wav.readframes(1) != bytes(2)
 
 
@@ -195,6 +196,7 @@ def test_bad_second_shot_publishes_nothing(workspace, monkeypatch, settings, scr
     monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
     monkeypatch.setenv("FOUNDER_VOICE_ID", "private-id")
     script.persona_id = "c0"
+    script.segments[0].pause_after_ms = 600
     replies = iter(
         [
             {"data": base64.b64encode(stereo_wav(4800)).decode()},
@@ -220,3 +222,104 @@ def test_bad_second_shot_publishes_nothing(workspace, monkeypatch, settings, scr
         asyncio.run(create_provider(script, settings).synthesize(script, out))
     assert "secret" not in str(exc.value) and "private-id" not in str(exc.value)
     assert not list(out.iterdir())
+
+def test_paragraph_aligns_valleys_without_editing_pcm(workspace, monkeypatch, settings, script):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("C2_VOICE_ID", "test-voice")
+    script.persona_id = "c2"
+    script.segments = [
+        script.segments[0].model_copy(update=dict(segment_id=f"s{i}", narration=text,
+                                                  pause_after_ms=173))
+        for i,text in enumerate(["第一句。","第二句！","第三句？"])
+    ]
+    tone = b"\x00\x20" * 24
+    pcm = tone*880 + bytes(160*48) + tone*940 + bytes(120*48) + tone*900 + tone[:14]
+    posts = []
+
+    def handler(req):
+        posts.append(json.loads(req.content)["input"]["text"])
+        return httpx.Response(200, json={"output":{"audio":{"data":"YQ=="}}})
+
+    monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr("core.audio.dashscope_vc.decode_audio", lambda _: pcm)
+    out = workspace / "audio"
+    timeline = asyncio.run(create_provider(script, settings).synthesize(script, out))
+    assert posts == ["第一句。第二句！第三句？"]
+    assert [(s.start_ms,s.end_ms) for s in timeline.segments] == [(0,960),(960,2040),(2040,3000)]
+    assert len(timeline.words) == 9
+    with wave.open(str(out / timeline.audio_path)) as wav:
+        assert wav.readframes(wav.getnframes()) == pcm
+
+@pytest.mark.parametrize("lengths,expected", [([20], [20]), ([210,240,210,240], [450,450])])
+def test_vc_block_limit_no_valley(workspace, monkeypatch, settings, script, lengths, expected):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("C2_VOICE_ID", "test-voice")
+    script.persona_id = "c2"
+    script.segments = [
+        script.segments[0].model_copy(update=dict(segment_id=f"s{i}", narration="光"*n,
+                                                  pause_after_ms=100))
+        for i,n in enumerate(lengths)
+    ]
+    posts = []
+
+    def handler(req):
+        posts.append(len(json.loads(req.content)["input"]["text"]))
+        return httpx.Response(200, json={"output":{"audio":{"data":"YQ=="}}})
+
+    monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr("core.audio.dashscope_vc.decode_audio", lambda _: b"\x00\x20"*24000)
+    timeline = asyncio.run(create_provider(script, settings).synthesize(script, workspace / "audio"))
+    assert posts == expected
+    assert timeline.duration_ms == len(posts)*1000
+    assert all(a.end_ms == b.start_ms for a,b in zip(timeline.segments,timeline.segments[1:]))
+
+
+@pytest.mark.parametrize("mime", ["text/event-stream", "application/octet-stream"])
+def test_native_sse_paragraph(workspace, monkeypatch, settings, script, mime):
+    script.persona_id = "c0"
+    first, second = script.segments
+    first.narration, first.pause_after_ms = "光阑，去。", 0
+    second.narration = "铷87 啊？"
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("FOUNDER_VOICE_ID", "voice")
+    raw = b"\x01\x02" * 7200 + bytes(24000) + b"\x03\x04" * 28800
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        wav.writeframes(raw)
+    audio = buf.getvalue()
+
+    def chunk(data):
+        return {"type": "sentence-synthesis", "audio": {"data": base64.b64encode(data).decode()}}
+
+    def sentence(items):
+        words = [dict(text=text, begin_index=i, end_index=i+1, begin_time=a, end_time=b)
+                 for i, (text, a, b) in enumerate(items)]
+        return {"type": "sentence-end", "sentence": {"words": words}}
+
+    def handler(req):
+        assert req.headers["X-DashScope-SSE"] == "enable"
+        body = json.loads(req.content)
+        assert body["parameters"]["word_timestamp_enabled"] is True
+        assert body["input"]["text"] == "光阑，去。铷八十七 啊？"
+        fast = sentence([("光", 80, 125), ("阑", 125, 175), ("去。", 190, 300)])
+        slow = sentence([("铷", 800, 980), ("八", 990, 1100), ("十", 1100, 1290),
+                         ("七", 1300, 1480), ("啊！", 1530, 2090)])
+        events = [chunk(audio[:444]), chunk(audio[444:14444]), fast,
+                  chunk(audio[14444:]), slow, fast]
+        stream = "".join("data:" + json.dumps({"output": e}) + "\r\n\r\n" for e in events)
+        return httpx.Response(200, headers={"Content-Type": mime}, text=stream + "data: [DONE]\n")
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
+    )
+    out = workspace / "audio"
+    timeline = asyncio.run(create_provider(script, settings).synthesize(script, out))
+    with wave.open(str(out / timeline.audio_path)) as wav:
+        assert wav.getparams()[:3] == (1, 2, 24000)
+        assert wav.readframes(wav.getnframes()) == raw
+    assert [(s.start_ms, s.end_ms) for s in timeline.segments] == [(80, 300), (800, 2000)]
+    assert [(w.text, w.start_ms, w.end_ms) for w in timeline.words] == [
+        ("光", 80, 125), ("阑，", 125, 175), ("去。", 190, 300),
+        ("铷", 800, 980), ("87", 990, 1480), ("啊？", 1530, 2000),
+    ]

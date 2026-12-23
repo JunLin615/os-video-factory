@@ -8,6 +8,7 @@ from core.models import AudioTimeline, WordTiming
 
 # Domain lexicon for dictionary segmentation. The original WordTiming objects stay intact.
 _TERMS = """
+面包板 支杆座 调整架 功率计 光高尺 锁紧螺钉 双合透镜 胶合透镜 消光比 发散角 准直光 笼式结构 同轴度 弥散斑 透过率 冕牌 火石 毫弧度 消色差
 光学 入瞳 出瞳 口径 孔径 数值孔径 镜头 镜片 镜组 镜架 镜筒 滤镜 直径 半径 焦距
 入瞳口径 入瞳直径 光学系统 光学设计 光学镜头 投影镜头 光学元件 光学玻璃 定焦 变焦
 视场 视角 焦点 焦平面 像面 像素 成像 画面 光圈 光阑 光轴 光源 光路 光束 光线

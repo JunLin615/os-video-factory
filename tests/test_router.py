@@ -139,7 +139,9 @@ def test_independent_review_then_rewrite(workspace, settings, script, plan):
             if len(calls) in (3, 7):
                 assert request["narration"] == polished and "schema" in request
                 assert request["context"]["platform"] == "douyin"
-                assert "3–6 秒" in request["instruction"] and "reference_card" in request["instruction"]
+                assert "3–6 秒" not in request["instruction"]
+                assert "8–20 秒" in request["instruction"] and "reference_card" in request["instruction"]
+                assert "逐字相同" in request["instruction"]
                 return json.dumps({"segments": plan})
             assert task == "final_review"
             assert "".join(s["narration"] for s in request["script"]["segments"]) == polished

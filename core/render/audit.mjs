@@ -20,6 +20,26 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const failures = await page.evaluate(({bounds, samples, spans}) => {
       const errors = new Set();
+      const root = document.querySelector("#root");
+      const css = getComputedStyle(root);
+      const ctx = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+      function luminance(color) {
+        ctx.fillStyle = color.trim();
+        ctx.fillRect(0,0,1,1);
+        const [r,g,b] = [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(x => {
+          x /= 255;
+          return x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4;
+        });
+        return .2126*r + .7152*g + .0722*b;
+      }
+      const background = css.getPropertyValue("--background");
+      function contrast(color, bg, threshold, name) {
+        const x = luminance(color), y = luminance(bg);
+        if ((Math.max(x,y)+.05)/(Math.min(x,y)+.05) < threshold)
+          errors.add("对比度不足 "+name);
+      }
+      for (const key of ["--foreground","--accent"])
+        contrast(css.getPropertyValue(key),background,4.5,key);
       // Probe actual transforms in seek order. Offline render workers can revisit any frame.
       for (const aperture of document.querySelectorAll(".aperture")) {
         const scene = aperture.closest(".scene");
@@ -87,6 +107,11 @@ try {
         );
         for (const node of nodes) {
           if (getComputedStyle(node).visibility !== "visible") continue;
+          if (node.matches("h1,.word,.byline,.subject,.credit,.note span")) {
+            const style = getComputedStyle(node);
+            contrast(style.color,style.backgroundColor === "rgba(0, 0, 0, 0)" ?
+              background : style.backgroundColor, 4.5, node.className || node.tagName);
+          }
           const r = node.getBoundingClientRect();
           if (r.width && (r.left < bounds.l-1 || r.top < bounds.t-1 ||
               r.right > innerWidth-bounds.r+1 || r.bottom > innerHeight-bounds.b+1)) {

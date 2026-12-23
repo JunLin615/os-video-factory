@@ -55,7 +55,10 @@ def test_library_and_source(ctx, ext, kind):
     index = folder / "catalog.json"
     write_json(index, {"assets": [item]})
     bundle = provider.prepare(shot, ctx)
-    assert bundle.path == path and bundle.kind == kind and bundle.credit == "os-optics"
+    assert bundle.path == path and bundle.kind == kind and bundle.credit == ""
+    assert provider.prepare(optics_shot(library_id=key, show_credit=True), ctx).credit == "os-optics"
+    custom = optics_shot(library_id=key, show_credit=True, credit_override="指定来源")
+    assert provider.prepare(custom, ctx).credit == "指定来源"
     assert not ctx.output.exists()
     assert provider.prepare(optics_shot(source=str(path.relative_to(ctx.base))), ctx) == bundle
     with pytest.raises(ValueError, match="没有 ID"):
@@ -236,7 +239,7 @@ def test_project_beam_cli_and_camera_are_on_the_same_clock(ctx, monkeypatch, use
     monkeypatch.setattr(subprocess, "run", run)
     shot = optics_shot(shoot={"kind": "beam", "project": project.name})
     bundle = OsOpticsAssetProvider().prepare(shot, ctx)
-    assert bundle.kind == "video" and bundle.credit == "os-optics" and len(commands) == 2
+    assert bundle.kind == "video" and bundle.credit == "" and len(commands) == 2
     monkeypatch.setattr(shutil, "which", lambda name: None)
     with pytest.raises(ValueError, match="OS_OPTICS_BIN.*PATH"):
         OsOpticsAssetProvider().prepare(shot, ctx)
@@ -288,7 +291,7 @@ def test_video_retime_real_cycle_and_showcase(tmp_path, settings, monkeypatch):
     html = (comp.project / "index.html").read_text(encoding="utf-8")
     assert 'loop muted data-volume="0"' in html and 'data-duration="4.000"' in html
     assert 'class="scene no-metrics showcase"' in html and 'class="stage media_showcase"' in html
-    assert 'class="credit">os-optics' in html and "object-fit:contain" in html
+    assert 'class="credit"' not in html and "object-fit:contain" in html
     video = comp.project / "media-000.mp4"
     assert count_frames_and_secs(video) == (54, 1.8)
 
@@ -401,3 +404,53 @@ def test_showcase_browser_safety_and_caption_seeks(platform, persona, tmp_path, 
     assert round(comp.duration * 1000) == timeline.duration_ms + (2000 if persona == "c2" else 0)
     assert comp.times[-1][1] == timeline.duration_ms
     audit_layout(comp, timeline, profile, os.environ.copy())
+
+
+def test_cover_breaks():
+    from core.render.composer import _cover_title
+    assert _cover_title("立一面反射镜，为什么得买四件？") == "立一面反射镜，<br>为什么得买四件？"
+    assert "为什么" in _cover_title("光斑为什么变大")
+    assert _cover_title("甲\n乙") == "甲<br>乙"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="需要 Node.js")
+def test_focus_label_clearance():
+    from core.render.composer import TEMPLATES
+
+    js = (TEMPLATES / "timeline.js").read_text(encoding="utf8")
+    css = (TEMPLATES / "optics.css").read_text(encoding="utf8")
+    gap = css.split("--focus-gap:")[1].split(";")[0].strip()
+    program = js[js.index("function frameFocus("):js.index("function pushIn(")] + """
+    const fit = () => {}, getComputedStyle = () => ({getPropertyValue:()=>process.argv[1]});
+    const aperture = {clientWidth:1000, clientHeight:1000, dataset:{}, style:{},
+      querySelector:()=>({naturalWidth:1000,naturalHeight:1000})};
+    for (const y of [.4,.01]) {
+      const label = {style:{},offsetWidth:100,offsetHeight:40};
+      const box = {firstElementChild:label, dataset:{box:'0.2,'+y+',0.2,0.2'},
+        style:{},clientTop:3,clientLeft:3};
+      frameFocus(aperture,box);
+      const top = parseFloat(label.style.top)+box.clientTop;
+      if (!(y === .4 ? top+40 <= -16 : top >= 216)) process.exit(1);
+    }
+    """
+    subprocess.run(["node", "-e", program, gap], check=True)
+
+@pytest.mark.parametrize("platform,theme,bg,accent,fg", [
+    ("douyin","dark","#0D1012","#5CF29B","#F7FAF8"),
+    ("bilibili","dark","#0F1A28","#58B8FF","#EEF5FF"),
+    ("weixin_channels","light","#F4F5F0","#1B6B50","#18201C"),
+])
+def test_c5_platform_theme(platform,theme,bg,accent,fg,script,tmp_path,settings):
+    script.persona_id = "c5_a"
+    script.platform = platform
+    for shot in script.segments:
+        shot.visual_type = "hyperframes_motion"
+        shot.motion = "optical_ray_diagram"
+    comp = compose(script,estimate_timeline(script),settings,tmp_path)
+    for folder in (comp.project,comp.cover):
+        page = (folder / "index.html").read_text("utf8")
+        assert f'data-theme="{theme}" data-platform="{platform}"' in page
+        for key,color in zip(("background","accent","foreground"),(bg,accent,fg)):
+            assert f"--{key}:{color};" in page
+        assert 'data-subtitles="step-marker"' in page
+    assert settings.personas["c5_a"].css["--background"] == "#171D16"

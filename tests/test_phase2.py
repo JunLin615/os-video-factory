@@ -239,6 +239,12 @@ def test_local_assets_and_export(script, settings, tmp_path):
         LocalBrollProvider().prepare(shot, ctx)
     (tmp_path / "local.png").write_bytes(b"image")
     assert OsOpticsAssetProvider().prepare(shot, ctx).kind == "image"
+    local = LocalBrollProvider()
+    assert local.prepare(shot, ctx).credit == ""
+    opted_in = shot.model_copy(update={"asset": AssetRequest(source="local.png", show_credit=True)})
+    assert local.prepare(opted_in, ctx).credit == "B-ROLL"
+    custom = shot.model_copy(update={"asset": AssetRequest(source="local.png", credit_override="来源")})
+    assert local.prepare(custom, ctx).credit == "来源"
     provider = OsOpticsAssetProvider(
         [
             sys.executable,

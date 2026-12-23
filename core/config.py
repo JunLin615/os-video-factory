@@ -138,6 +138,8 @@ class Persona(Contract):
     speech_samples: list[Text] = Field(default_factory=list, max_length=5)
     banned: list[Text] = Field(min_length=1)
     css: dict[Text, Text]
+    platform_css: dict[Platform, dict[Text, Text]] = Field(default_factory=dict)
+    platform_theme: dict[Platform, Literal["dark", "light"]] = Field(default_factory=dict)
     tts: Voice
     bgm: Text
     os_quota: Quota
@@ -163,7 +165,8 @@ class Persona(Contract):
         if set(self.reservoir) != PLATFORMS or not tokens <= self.css.keys():
             raise ValueError("缺少水位或 CSS 变量")
         for key in ("--accent", "--foreground", "--background"):
-            if not re.fullmatch("#[0-9a-fA-F]{6}", self.css[key]):
+            if any(not re.fullmatch("#[0-9a-fA-F]{6}", css.get(key, self.css[key]))
+                   for css in (self.css, *self.platform_css.values())):
                 raise ValueError(f"非法颜色 {key}")
         return self
 

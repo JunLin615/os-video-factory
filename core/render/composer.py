@@ -62,6 +62,19 @@ def _hook(script: VideoScript) -> str:
     )
 
 
+def _cover_title(hook: str) -> str:
+    if "\n" in hook:
+        return "<br>".join(map(escape, hook.splitlines()))
+    if len(hook) <= 6:
+        return escape(hook)
+    cuts = [i for i in range(1, len(hook))
+            if hook[i] not in "，。！？：、"
+            and not any(m.start() < i < m.end() for m in re.finditer("为什么", hook))]
+    mid = min(cuts, key=lambda i: (hook[i-1] not in "，。！？：、", abs(2*i-len(hook))),
+              default=len(hook))
+    return escape(hook[:mid]) + "<br>" + escape(hook[mid:])
+
+
 def _stage(
     shot: Shot, i: int, start: int, end: int, folder: Path, asset: AssetBundle | None, fps: int
 ) -> str:
@@ -72,7 +85,7 @@ def _stage(
         if asset.kind == "video":
             path, timing = prepare_video(
                 asset.path, folder / filename, (end - start) / 1000, fps,
-                loop=bool(spec and spec.loop),
+                loop=bool(spec and spec.loop), fit=bool(spec and spec.fit_duration),
             )
             media = (
                 f'<video id="footage-{i}" class="clip" data-start="{start / 1000:.3f}" '
@@ -161,7 +174,7 @@ def compose(
     profile = settings.platforms[script.platform]
     persona = settings.personas[script.persona_id]
     portrait = profile.aspect == "9:16"
-    css = persona.css.copy()
+    css = persona.css | persona.platform_css.get(script.platform, {})
     if any(re.search(r"[{};<>]", k + v) for k, v in css.items()):
         raise ValueError("非法 CSS 变量")
     css["--font-family"] = css["--font-family"].replace(
@@ -170,7 +183,10 @@ def compose(
     css.update({"--w": f"{profile.width}px", "--h": f"{profile.height}px"})
     css.update({f"--{k}": f"{v}px" for k, v in safe_insets(profile).items()})
     layout = "portrait" if portrait else "landscape"
-    if int(css["--background"][1:3], 16) > 160:
+    theme = persona.platform_theme.get(
+        script.platform, "light" if int(css["--background"][1:3], 16) > 160 else "dark"
+    )
+    if theme == "light":
         layout += " light"
     tokens = "".join(f"{k}:{v};" for k, v in css.items())
     local = [name.strip(' "').strip("'") for name in css["--font-family"].split(",")]
@@ -197,7 +213,9 @@ def compose(
         extra = "" if shot.metrics or shot.indicators else " no-metrics"
         if asset:
             extra += " showcase"
-            note = f'<span>{note}</span><b class="credit">{escape(asset.credit)}</b>'
+            note = f'<span>{note}</span>'
+            if asset.credit:
+                note += f'<b class="credit">{escape(asset.credit)}</b>'
         motion = "media_showcase" if asset else shot.motion or "optical_ray_diagram"
         scenes.append(f"""
         <section class="scene{extra}" id="shot-{i}">
@@ -211,8 +229,7 @@ def compose(
         scenes.append(_reference(card, total_ms))
         total_ms += card.duration_ms
     hook = _hook(script)
-    mid = hook.index("\n") if "\n" in hook else (len(hook) + 1) // 2
-    title = escape(hook[:mid]) + "<br>" + escape(hook[mid:]) if len(hook) > 6 else escape(hook)
+    title = _cover_title(hook)
     cover_scene = (
         f'<section class="scene"><div class="heading"><h1>{title}</h1></div>'
         f'<div class="stage{" media_showcase" if assets else ""}">'
@@ -231,6 +248,7 @@ def compose(
             tokens=tokens,
             gsap=gsap,
             font=faces + font,
+            theme=theme, platform=script.platform,
             skin=escape(css["--card-style"]),
             substyle=escape(css["--subtitle-style"]),
             css=(TEMPLATES / "optics.css").read_text(encoding="utf-8"),

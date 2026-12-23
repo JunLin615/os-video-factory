@@ -71,9 +71,12 @@ function frameFocus(aperture,box) {
     fit(label,W/zoom-32);
     const minX = ox*(1-1/zoom)+6, minY = oy*(1-1/zoom)+6;
     const lx = Math.max(minX,Math.min(left,minX+W/zoom-label.offsetWidth-12));
-    const ly = top-label.offsetHeight-8;
+    const gap = parseFloat(getComputedStyle(label).getPropertyValue("--focus-gap"));
+    const above = top-label.offsetHeight-gap, below = top+bh+gap;
+    const ly = above >= minY ? above :
+      below+label.offsetHeight <= minY+H/zoom-12 ? below : minY;
     label.style.left = (lx-left-box.clientLeft)+"px";
-    label.style.top = (Math.max(minY,ly < minY ? top+8 : ly)-top-box.clientTop)+"px";
+    label.style.top = (ly-top-box.clientTop)+"px";
   }
 }
 function pushIn(track,t,span) {

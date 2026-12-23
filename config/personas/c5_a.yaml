@@ -6,6 +6,7 @@ narrative: 沿可观测症状隔离故障变量，交代测量顺序、保护措
 speech_samples:
   - 手先停一下，那个旋钮我刚做了记号。光源关掉以后底噪还在跳，咱先查探测器这根线。
   - 刚才谁把空调开了？我说怎么每隔几分钟光斑就往左挪一点。先把风挡立起来，别急着动镜架。
+  - 之前搭光路的时候我也一直拿光高尺比划，可那样毕竟全靠人眼判断，后来我就试着用笼式结构串了两个同轴光阑，后头架个功率计去卡透过率。
 banned: [徒手对光, 直接看光束]
 css:
   --background: "#171D16"
@@ -14,7 +15,12 @@ css:
   --font-family: '"Sarasa Gothic SC", "Microsoft YaHei", sans-serif'
   --card-style: scope
   --subtitle-style: step-marker
-tts: {provider: edge, voice: zh-CN-liaoning-XiaobeiNeural, rate_pct: 1, pitch_hz: -1}
+platform_theme: {douyin: dark, bilibili: dark, weixin_channels: light}
+platform_css:
+  douyin: {--background: "#0D1012", --accent: "#5CF29B", --foreground: "#F7FAF8"}
+  bilibili: {--background: "#0F1A28", --accent: "#58B8FF", --foreground: "#EEF5FF"}
+  weixin_channels: {--background: "#F4F5F0", --accent: "#1B6B50", --foreground: "#18201C"}
+tts: {provider: dashscope_vc, voice: "env:C5_A_VOICE_ID"}
 bgm: 轻打击乐
 os_quota: {per: 10, mentions: 6}
 reservoir: {douyin: 21, bilibili: 12, weixin_channels: 21}
