@@ -87,6 +87,15 @@ def video_filter(profile: PlatformProfile, params: dict[str, float]) -> str:
     return ",".join(effects)
 
 
+def video_encoding(profile: PlatformProfile, params: dict[str, float]) -> list[str]:
+    vf = video_filter(profile, params)
+    return (
+        ["-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p"]
+        if vf
+        else ["-c:v", "copy"]
+    )
+
+
 def verify_media(path: Path, profile: PlatformProfile, duration: float) -> dict:
     data = json.loads(
         _execute(
@@ -169,12 +178,7 @@ def mix_audio(
         f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
         f":offset={measured['target_offset']}:linear=true:print_format=json"
     )
-    vf = video_filter(profile, params)
-    encoding = (
-        ["-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p"]
-        if vf
-        else ["-c:v", "copy"]
-    )
+    encoding = video_encoding(profile, params)
     out.parent.mkdir(parents=True, exist_ok=True)
     _execute(
         [

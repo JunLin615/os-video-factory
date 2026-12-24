@@ -4,6 +4,7 @@ import math
 import re
 import unicodedata
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -149,13 +150,15 @@ def read_archive(root: Path) -> list[VideoScript]:
 
 
 def inspect_script(
-    root: Path, settings: Settings, script: VideoScript, *, archive: bool = False
+    root: Path, settings: Settings, script: VideoScript, *, archive: bool = False, no_archive: bool = False
 ) -> GateResult:
     if script.persona_id not in settings.personas:
         raise ValueError(f"未知人设 {script.persona_id}")
     directory = root / "data/archive_scripts"
-    with ledger_lock(directory):
-        history = read_archive(root)
+    if archive and no_archive:
+        raise ValueError("入库与跳过档案不能同时启用")
+    with nullcontext() if no_archive else ledger_lock(directory):
+        history = [] if no_archive else read_archive(root)
         topic = load_topics(root, settings).get(script.topic_id)
         if (topic and topic.claimed_by_persona not in (None, script.persona_id)) or (
             topic and topic.category != settings.personas[script.persona_id].category

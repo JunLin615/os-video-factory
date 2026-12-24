@@ -64,7 +64,7 @@ def build_render_env(work: Path | None = None) -> dict[str, str]:
     if work is not None:
         tmp = str(work.resolve())
         env.update(TMP=tmp, TEMP=tmp, TMPDIR=tmp)
-        env.setdefault("HYPERFRAMES_CACHE_DIR", str(work.resolve() / "hf-cache"))
+        env["HYPERFRAMES_CACHE_DIR"] = str(work.resolve() / "hf-cache")
     if "HYPERFRAMES_BROWSER_PATH" not in env and shutil.which("node"):
         browser = subprocess.run(
             ["node", "-p", "require('playwright').chromium.executablePath()"],

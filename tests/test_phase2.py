@@ -406,11 +406,16 @@ def test_produce_command_contract(workspace, monkeypatch):
     r = CliRunner().invoke(app, ["produce", str(DOUYIN), "--out", str(out)])
     assert r.exit_code == 0, (r.output, r.exception)
     assert calls == ["check", "render", "snapshot", "snapshot"]
+    metrics = json.loads((out / "metrics.json").read_text("utf8"))
+    assert metrics == json.loads(r.stdout)
+    assert all(metrics[k] >= 0 for k in ("tts_s", "prepare_s", "hyperframes_s", "audio_mix_s"))
+    assert not metrics["gpu_fallback"] and metrics["workers"] == 4
     assert {p.name for p in out.iterdir()} == {
         "final.mp4",
         "copy.txt",
         "manifest.json",
         "cover.png",
+        "metrics.json",
         "preview_frames",
     }
     manifest = read_model(out / "manifest.json", DispatchManifest)

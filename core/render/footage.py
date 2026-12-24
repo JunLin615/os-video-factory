@@ -98,3 +98,24 @@ def prepare_video(
     if result.returncode or not target.is_file() or not target.stat().st_size:
         raise RuntimeError(f"适配视频时长失败 {source.name} {result.stderr[-800:]}")
     return target, timing
+
+
+def check_source_video(source: Path, stage_ratio: float) -> list[str]:
+    """Warn when contain-fit leaves over 25% of the stage unused."""
+    import logging
+    from contextlib import closing
+    from imageio_ffmpeg import read_frames
+
+    if not math.isfinite(stage_ratio) or stage_ratio <= 0:
+        raise ValueError("目标舞台宽高比必须为正数")
+    with closing(read_frames(str(source))) as frames:
+        width, height = next(frames)["size"]
+    issues = []
+    if min(width, height) < 720:
+        issues.append(f"源动画短边低于 720p ({width}×{height})")
+    ratio = width / height
+    if min(ratio / stage_ratio, stage_ratio / ratio) < .75:
+        issues.append(f"宽高比严重不匹配，源 {ratio:.3f}，舞台 {stage_ratio:.3f}")
+    for issue in issues:
+        logging.getLogger(__name__).warning("%s %s", source, issue)
+    return issues

@@ -20,6 +20,8 @@ from core.quality_gate import check_script as check_sample
 from core.quality_gate import inspect_script, validate_archive
 from core.quality_gate.authoring import generate_script
 from core.quality_gate.topics import check_facts, claim_topic, load_topics
+from core.config import RenderOptions
+from core.render.batch import batch_render
 from core.render.pipeline import run_pipeline
 from core.storage import load_environment, project_root, read_model
 from core.tools import check_environment
@@ -203,6 +205,31 @@ def tts(path: Path, out: Annotated[Path, typer.Option("--out")]):
     )
 
 
+def _options(fps, browser_gpu, gpu, workers):
+    modes = {None: "auto", True: "on", False: "off"}
+    return RenderOptions(fps=fps, browser_gpu=modes[browser_gpu], encoder_gpu=modes[gpu],
+                         workers=workers)
+
+
+@command
+def batch_render_cmd(
+    inputs: list[Path],
+    out_dir: Annotated[Path, typer.Option("--out-dir")],
+    lanes: Annotated[int, typer.Option(min=1)] = 2,
+    no_archive: bool = False,
+    fps: int | None = None,
+    browser_gpu: Annotated[bool | None, typer.Option("--browser-gpu/--no-browser-gpu")] = None,
+    gpu: Annotated[bool | None, typer.Option("--gpu/--no-gpu")] = None,
+    workers: Annotated[int, typer.Option(min=1)] = 4,
+):
+    """批量渲染脚本文件或目录，按脚本 ID 续跑。"""
+    report = batch_render(inputs, out_dir, lanes, no_archive=no_archive,
+                          options=_options(fps, browser_gpu, gpu, workers))
+    emit(report)
+    if report["failed"]:
+        raise typer.Exit(1)
+
+
 @command
 def render(
     path: Path,
@@ -210,9 +237,15 @@ def render(
     bgm: Path | None = None,
     dry_run: bool = False,
     keep_project: bool = False,
+    no_archive: bool = False,
+    fps: int | None = None,
+    browser_gpu: Annotated[bool | None, typer.Option("--browser-gpu/--no-browser-gpu")] = None,
+    gpu: Annotated[bool | None, typer.Option("--gpu/--no-gpu")] = None,
+    workers: Annotated[int, typer.Option(min=1)] = 4,
 ):
     """从脚本生成 MP4、封面和关键帧。--dry-run 只生成估时工程。"""
-    emit(run_pipeline(path, out, bgm=bgm, dry_run=dry_run, keep_project=keep_project))
+    emit(run_pipeline(path, out, bgm=bgm, dry_run=dry_run, keep_project=keep_project,
+                      no_archive=no_archive, options=_options(fps, browser_gpu, gpu, workers)))
 
 
 @command

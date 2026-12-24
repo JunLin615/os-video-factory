@@ -81,6 +81,17 @@ class Variations(Contract):
     audio_gain_db: tuple[float, float]
 
 
+class RenderOptions(Contract):
+    browser_gpu: Literal["auto", "on", "off"] = "auto"
+    encoder_gpu: Literal["auto", "on", "off"] = "auto"
+    workers: PositiveInt = 4
+    fps: Literal[24, 25, 30, 50, 60] | None = None
+
+    @property
+    def browser_flag(self) -> str:
+        return "--no-browser-gpu" if self.browser_gpu == "off" else "--browser-gpu"
+
+
 class PlatformProfile(Contract):
     aspect: Literal["9:16", "16:9"]
     width: PositiveInt
