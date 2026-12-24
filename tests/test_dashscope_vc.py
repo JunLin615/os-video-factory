@@ -4,12 +4,14 @@ import io
 import json
 import wave
 from functools import partial
+from unittest.mock import Mock
 
 import httpx
 import pytest
 from typer.testing import CliRunner
 
 from core.audio import DashScopeVCProvider, create_provider, enroll_voice
+from core.audio import dashscope_vc as vc
 from core.cli import app
 from core.config import Voice
 from core.models import AudioTimeline
@@ -17,6 +19,67 @@ from core.render.subtitles import caption_pages
 from core.storage import read_model
 
 MODEL = "qwen-audio-3.1-tts-plus"
+
+
+def sse_response(pcm, words):
+    sentence = {"type": "sentence-end", "sentence": {"words": [
+        dict(text=text, begin_time=a, end_time=b) for text, a, b in words
+    ]}}
+    events = [{"audio": {"data": base64.b64encode(pcm).decode()}}, sentence, sentence]
+    return httpx.Response(200, text="".join(
+        "data:" + json.dumps({"output": event}) + "\n\n" for event in events
+    ))
+
+
+def test_sse_preserves_repeated_zero_and_overlapping_words():
+    words = [("看", 0, 100), ("啊", 100, 100), ("啊", 100, 100),
+             ("儿", 98, 101), ("呀", 103, 180), ("了", 200, 200)]
+    _, actual = vc._sse(sse_response(bytes(200 * 48), words))
+    assert actual == [("看", 0, 100), ("啊", 100, 101), ("啊", 101, 102),
+                      ("儿", 102, 103), ("呀", 103, 180), ("了", 199, 200)]
+
+
+@pytest.mark.parametrize("stream", ["为什会这样呀", "为什么呢会这样呀", "为甚么会这样呀", "完全无关", ""])
+def test_sse_alignment_recovery(workspace, monkeypatch, settings, script, caplog, stream):
+    script.persona_id = "c0"
+    first, second = script.segments
+    first.narration, first.pause_after_ms = "为什么？", 0
+    second.narration = "会这样呀。"
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("FOUNDER_VOICE_ID", "voice")
+    provider = create_provider(script, settings)
+    pcm = b"\x01\x02" * 28800
+    words = [(c, 30 + i * 130, 110 + i * 130) for i, c in enumerate(stream)]
+    post = Mock(return_value=sse_response(pcm, words))
+    monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(post)))
+    valleys = Mock(wraps=vc.valley_cuts)
+    estimate = Mock(wraps=vc._estimate)
+    monkeypatch.setattr(vc, "valley_cuts", valleys)
+    monkeypatch.setattr(vc, "_estimate", estimate)
+    fallback = stream in ("完全无关", "")
+    if fallback:
+        with pytest.raises(ValueError):
+            provider._native(script.segments, words)
+    else:
+        groups = provider._native(script.segments, words)
+        assert ["".join(w.text for w in g) for g in groups] == ["为什么？", "会这样呀。"]
+        if stream == "为什会这样呀":
+            assert [(w.start_ms, w.end_ms) for g in groups for w in g] == [
+                (30, 110), (160, 240), (240, 290), (290, 370), (420, 500), (550, 630), (680, 760)
+            ]
+    out = workspace / "audio"
+    timeline = asyncio.run(provider.synthesize(script, out))
+    post.assert_called_once()
+    assert "".join(w.text for w in timeline.words) == "为什么？会这样呀。"
+    with wave.open(str(out / timeline.audio_path)) as wav:
+        assert wav.readframes(wav.getnframes()) == pcm
+    if fallback:
+        valleys.assert_called_once_with(pcm, ["为什么？", "会这样呀。"])
+        assert estimate.call_count == 2
+        assert "复用 PCM" in caplog.text
+    else:
+        valleys.assert_not_called()
+        assert timeline.words == [w for g in groups for w in g]
 
 
 def stereo_wav(frames: int) -> bytes:
