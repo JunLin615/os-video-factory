@@ -78,6 +78,15 @@
           "title": "Loop",
           "type": "boolean"
         },
+        "fit_mode": {
+          "default": "contain",
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "title": "Fit Mode",
+          "type": "string"
+        },
         "fit_duration": {
           "default": false,
           "title": "Fit Duration",
@@ -192,6 +201,35 @@
       "title": "FocusBox",
       "type": "object"
     },
+    "HudMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 10,
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "default": "",
+          "maxLength": 8,
+          "pattern": "^[^\\r\\n]*$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "HudMetric",
+      "type": "object"
+    },
     "Metric": {
       "additionalProperties": false,
       "properties": {
@@ -258,7 +296,8 @@
           "enum": [
             "lens",
             "beam",
-            "dmd"
+            "dmd",
+            "glb_3d"
           ],
           "title": "Kind",
           "type": "string"
@@ -295,10 +334,42 @@
             "auto",
             "wide",
             "tall",
-            "square"
+            "square",
+            "stage"
           ],
           "title": "Mode",
           "type": "string"
+        },
+        "background": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background"
+        },
+        "camera_motion": {
+          "default": "orbit",
+          "enum": [
+            "orbit",
+            "push_in",
+            "sweep"
+          ],
+          "title": "Camera Motion",
+          "type": "string"
+        },
+        "hud_metrics": {
+          "items": {
+            "$ref": "#/$defs/HudMetric"
+          },
+          "maxItems": 2,
+          "title": "Hud Metrics",
+          "type": "array"
         },
         "theme": {
           "default": "light",

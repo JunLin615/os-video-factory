@@ -53,7 +53,7 @@ function frameFocus(aperture,box) {
   if (!img.naturalWidth) return;
   const [x,y,w,h] = box.dataset.box.split(",").map(Number);
   const W = aperture.clientWidth, H = aperture.clientHeight;
-  const fitScale = Math.min(W/img.naturalWidth,H/img.naturalHeight);
+  const fitScale = (getComputedStyle(img).objectFit === "cover" ? Math.max : Math.min)(W/img.naturalWidth,H/img.naturalHeight);
   const iw = img.naturalWidth*fitScale, ih = img.naturalHeight*fitScale;
   const left = (W-iw)/2+x*iw, top = (H-ih)/2+y*ih;
   const bw = w*iw, bh = h*ih;

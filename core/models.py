@@ -132,14 +132,23 @@ class Metric(Contract):
     limit: float | None = None
 
 
+class HudMetric(Contract):
+    label: str = Field(min_length=1, max_length=10, pattern=r"^[^\r\n]+$")
+    value: float = Field(strict=True, allow_inf_nan=False)
+    unit: str = Field(default="", max_length=8, pattern=r"^[^\r\n]*$")
+
+
 class OpticsShoot(Contract):
     """Only data accepted by the local camera. The factory owns execution and output."""
 
     model_config = ConfigDict(strict=True)
-    kind: Literal["lens", "beam", "dmd"]
+    kind: Literal["lens", "beam", "dmd", "glb_3d"]
     input: Text | None = None
     project: Text | None = None
-    mode: Literal["auto", "wide", "tall", "square"] = "auto"
+    mode: Literal["auto", "wide", "tall", "square", "stage"] = "auto"
+    background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    camera_motion: Literal["orbit", "push_in", "sweep"] = "orbit"
+    hud_metrics: list[HudMetric] = Field(default_factory=list, max_length=2)
     theme: Literal["dark", "light"] = "light"
     start: float = Field(default=0, ge=0, lt=3600)
     take: float | None = Field(default=None, ge=0.1, le=120)
@@ -149,7 +158,12 @@ class OpticsShoot(Contract):
 
     @model_validator(mode="after")
     def compatible_options(self) -> Self:
-        if self.project and (
+        if self.kind == "glb_3d":
+            if bool(self.project) == bool(self.input) or self.start or self.take is not None or self.still_frame is not None:
+                raise ValueError("glb_3d 需要一个工程或运行目录，按音频单遍拍摄")
+        elif self.background or self.hud_metrics or self.camera_motion != "orbit":
+            raise ValueError("背景、运镜与浮标仅用于 glb_3d")
+        elif self.project and (
             self.kind != "beam" or self.input or self.start
             or self.still_frame is not None or self.take is not None
         ):
@@ -161,7 +175,7 @@ class OpticsShoot(Contract):
         if self.still_frame is not None and self.start:
             raise ValueError("still_frame 是绝对秒数，不可同时指定起点 start")
         if self.kind == "dmd":
-            if self.mode == "square" or self.start >= 16 or (self.still_frame or 0) >= 16:
+            if self.mode in ("square", "stage") or self.start >= 16 or (self.still_frame or 0) >= 16:
                 raise ValueError("DMD 只支持 wide/tall，时间须在 [0,16) 秒内")
             if self.take is not None:
                 raise ValueError("DMD 使用原片时间轴，不能指定 take")
@@ -199,6 +213,7 @@ class AssetRequest(Contract):
     library_id: Id | None = None
     shoot: OpticsShoot | None = None
     loop: bool = Field(default=False, strict=True)
+    fit_mode: Literal["contain", "cover"] = "contain"
     fit_duration: bool = Field(default=False, strict=True)
     focus_box: FocusBox | None = None
     focus_label: Text | None = None
@@ -232,7 +247,7 @@ class AssetRequest(Contract):
             raise ValueError("focus_label 需要 focus_box")
         if self.loop and self.fit_duration:
             raise ValueError("单遍适配禁止循环")
-        if self.loop and self.shoot and self.shoot.project:
+        if self.loop and self.shoot and (self.shoot.project or self.shoot.kind == "glb_3d"):
             raise ValueError("工程直连现拍禁止循环")
         return self
 

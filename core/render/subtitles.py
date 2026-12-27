@@ -8,6 +8,8 @@ from core.models import AudioTimeline, WordTiming
 
 # Domain lexicon for dictionary segmentation. The original WordTiming objects stay intact.
 _TERMS = """
+微镜阵列 数字微镜阵列 谐振扫描 谐振扫描器 散射介质 空间光调制器 振幅全息 预标定 极高 无线 逐行 微芯片 光伏微芯片
+黄斑变性 地图样萎缩 感光细胞 双极细胞 神经节细胞 近红外光 对照组 视网膜 光伏像素 数字变焦
 面包板 支杆座 调整架 功率计 光高尺 锁紧螺钉 双合透镜 胶合透镜 消光比 发散角 准直光 笼式结构 同轴度 弥散斑 透过率 冕牌 火石 毫弧度 消色差
 光学 入瞳 出瞳 口径 孔径 数值孔径 镜头 镜片 镜组 镜架 镜筒 滤镜 直径 半径 焦距
 入瞳口径 入瞳直径 光学系统 光学设计 光学镜头 投影镜头 光学元件 光学玻璃 定焦 变焦

@@ -9,12 +9,17 @@ speech_samples:
   - 先讲亮点，但论文自己的边界也要讲清楚。单臂研究没设对照组，长期稳定性还需要更长时间的随访观察。
 banned: [改写人类历史, 即将量产]
 css:
-  --background: "#11182D"
-  --accent: "#97BBFF"
-  --foreground: "#F0F4FF"
+  --background: "#16182C"
+  --accent: "#F29BC2"
+  --foreground: "#F8F3F8"
   --font-family: '"Source Han Sans SC", "Microsoft YaHei", sans-serif'
   --card-style: journal
   --subtitle-style: figure-index
+platform_theme: {douyin: dark, bilibili: dark, weixin_channels: dark}
+platform_css:
+  douyin: {--background: "#1A1120", --accent: "#F497C0", --foreground: "#FFF6FA"}
+  bilibili: {--background: "#16182C", --accent: "#EFA2CA", --foreground: "#F5F2FF"}
+  weixin_channels: {--background: "#171316", --accent: "#E8A895", --foreground: "#FAF3EF"}
 tts: {provider: dashscope_vc, voice: "env:C2_VOICE_ID"}
 bgm: 极简合成器
 os_quota: {per: 10, mentions: 3}

@@ -139,7 +139,7 @@ def test_shoot_on_measured_audio_clock(ctx, camera, script, settings):
     script.segments[0] = optics_shot(shoot={"kind": "lens", "theme": "dark", "section": 0})
     timeline = estimate_timeline(script)
     script.segments[0].duration_ms = 7777
-    for platform, aspect in [("bilibili", "wide"), ("douyin", "tall")]:
+    for platform, aspect in [("bilibili", "wide"), ("douyin", "stage")]:
         bundles = prepare_assets(
             script, timeline, settings.platforms[platform], ctx.base, ctx.output
         )

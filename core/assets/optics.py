@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from core.assets.base import AssetContext
+from core.assets.optics3d import camera_args
 from core.dispatch import file_digest
 from core.models import OpticsShoot
 from core.storage import project_root, read_json
@@ -52,6 +53,8 @@ def _input_path(spec: OpticsShoot, base: Path, toolkit: Path) -> Path:
     if not source or "\x00" in source or source.startswith(("//", "\\\\", "-")) or "://" in source:
         raise ValueError("shoot.input 或 shoot.project 需要本地工程路径")
     path = (base / source).resolve()
+    if spec.kind == "glb_3d":
+        return path
     if spec.kind == "dmd":
         # capture.mjs bundles film.js. Never let a script nominate arbitrary JS.
         if path != (toolkit / "artifacts/inputs/dmd/src").resolve() or not path.is_dir():
@@ -88,7 +91,8 @@ def shoot(spec: OpticsShoot, context: AssetContext) -> Path:
         raise ValueError("未安装 os_optics_media/shoot.py，请安装本地光学工具包及其渲染依赖")
     mode = spec.mode
     if mode == "auto":
-        mode = "tall" if context.profile.aspect == "9:16" else "wide"
+        portrait_mode = "tall" if spec.kind == "dmd" else "stage"
+        mode = portrait_mode if context.profile.aspect == "9:16" else "wide"
     fps = context.profile.fps
     argv = [
         sys.executable, str(camera), spec.kind, "--mode", mode, "--theme", spec.theme,
@@ -98,11 +102,14 @@ def shoot(spec: OpticsShoot, context: AssetContext) -> Path:
     directory = Path(mkdtemp(prefix="optics-", dir=context.output)).resolve()
     if spec.input or spec.project:
         source = _input_path(spec, context.base, toolkit)
-        if spec.project:
+        if spec.kind == "glb_3d":
+            argv.extend(camera_args(spec, source, directory, context.duration_ms))
+        elif spec.project:
             if not 100 <= context.duration_ms <= 60000:
                 raise ValueError("工程直连单镜须在 0.1–60 秒内，请按意群拆分")
             source = _project_scene(source, directory)
-        argv.extend(["--input", str(source)])
+        if spec.kind != "glb_3d":
+            argv.extend(["--input", str(source)])
     if spec.section is not None:
         argv.extend(["--section", str(spec.section)])
     for source in spec.sources:

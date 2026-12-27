@@ -88,11 +88,13 @@ try {
           const w = picture.videoWidth || picture.naturalWidth;
           const h = picture.videoHeight || picture.naturalHeight;
           const safe = document.getElementById("safe").getBoundingClientRect();
-          const scale = Math.min(stage.width / w, stage.height / h);
+          const fit = media.dataset.fit || "contain";
+          const scale = (fit === "cover" ? Math.max : Math.min)(stage.width / w, stage.height / h);
           const offCenter = w === h && Math.abs(stage.left + stage.right - safe.left - safe.right) > 2;
           const tooSmall = w * innerHeight === h * innerWidth &&
             (innerWidth > innerHeight ? w * scale < safe.width / 2 : h * scale < safe.height / 2);
-          if (getComputedStyle(picture).objectFit !== "contain" ||
+          if (!["contain","cover"].includes(fit) || getComputedStyle(picture).objectFit !== fit ||
+              (innerHeight > innerWidth && !media.closest(".cover") && Math.abs(stage.width-safe.width)>2) ||
               (!media.closest(".cover") && (offCenter || tooSmall)))
             errors.add("素材构图过小、裁切或方图未居中 "+picture.getAttribute("src"));
           for (const focus of media.querySelectorAll(".focus-box,.focus-box b")) {

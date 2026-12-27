@@ -104,7 +104,8 @@ def _stage(
                     f"{label}</div>"
                 )
         return (
-            f'<div class="media"><div class="aperture" data-kind="{asset.kind}">'
+            f'<div class="media" data-fit="{spec.fit_mode if spec else "contain"}">'
+            f'<div class="aperture" data-kind="{asset.kind}">'
             f"{media}{overlay}</div></div>"
         )
     if shot.motion == "media_showcase" or shot.visual_type != "hyperframes_motion":
