@@ -1,23 +1,23 @@
 # IP2（C2｜光学前沿与论文快报）首期 12 篇论文量产大纲
-# 用途：供 c2 按大纲核验论文原文、生成结构化 FactPack 并按三平台分别写稿与定制逐帧过程动画。
+# 用途：供 c2 按大纲核验论文原文、按三平台分别写稿，并基于 os-optics 真 3D 与实物 3D 资产完成量产。
 # 规则：大纲和平台说明本身必须用平实学术/工程中文书写，不写自媒体策划黑话，不预写口播整句。
 
 category: c2
 default_persona: c2
-version: 1
+version: 2
 
 platform_division:
   douyin:
     audience: 光学与交叉学科学生、光电工程师、对前沿科技感兴趣的观众
-    format: 9:16 · 30fps · 弹性 55~90 秒 · 暮紫玫瑰暗场简报风
+    format: 9:16（舞台 9:10 满宽）· 30fps · 弹性 55~100 秒 · 暮紫玫瑰暗场（#1A1120 / #F497C0）
     approach: 开头直接说出论文做成了什么少见的事，顺口把核心做法和一两个还没解决的限制讲清楚，不铺垫太多背景。
   bilibili:
     audience: 高校光学硕博生、科研一线人员、研发工程师
-    format: 16:9 · 60fps · 弹性 2~4 分钟 · 深靛丁香学术图谱风
-    approach: 讲完整的研究背景、实验光路设计、实测指标和局限性（如光能效率、对照组、随访时长、原生分辨率），横屏展开过程动画与数据对照。
+    format: 16:9 · 30fps · 弹性 2~3.5 分钟 · 深靛丁香学术图谱（#16182C / #EFA2CA）
+    approach: 讲完整的研究背景、实验光路设计、实测指标和局限性（如光能效率、对照组、随访时长、原生分辨率），横屏展开真 3D 光路与数据对照。
   weixin_channels:
     audience: 高校教师、课题组负责人、光电产业研发主管与同行
-    format: 9:16 · 30fps · 弹性 65~110 秒 · 浅樱奶白纸刊印刷风
+    format: 9:16（舞台 9:10 满宽）· 30fps · 弹性 65~115 秒 · 深黑曜玫瑰金（#171316 / #E8A895）
     approach: 语速稳一点，少讲公式细节，重点说清这项研究解决了什么老问题、现在做到了哪一步、离实际落地还差什么条件。
 
 topics:
@@ -25,6 +25,7 @@ topics:
   - topic_id: c2_01_flash_31mhz_dmd
     pillar: 高速光场调控与计算成像
     trial_batch: true
+    status: rendered_3d
     title: 用二维数字微镜配一维高速谐振扫描，把三维全息聚焦刷新率做到 31 MHz
     paper:
       title: Large-volume focus control at 10 MHz refresh rate via fast line-scanning amplitude-encoded scattering-assisted holography
@@ -35,180 +36,133 @@ topics:
       - 论文提出 FLASH 方案：把二维 DMD 与超高速一维谐振扫描器、柱面镜配合，用高速线扫描叠加散射辅助振幅全息
       - 在 5×5×5.5 mm 的三维空间内实现独立焦点寻址，峰值刷新率达到 31 MHz，比原生 DMD 切换速度快上千倍
       - 局限性：DMD 本质上是二值振幅调制，关态光束被折进吸光筒导致光能利用率偏低；方案依赖预先标定的传输矩阵，放到动态活体组织里还很难直接用
-    platform_angles:
-      douyin: 直接对比几百赫兹液晶、两万赫兹 DMD 和论文的 31 MHz，讲清一维线扫描配二维微镜的做法，再补上光能损耗和预标定两个限制
-      bilibili: 拆解整帧刷新带宽墙、FLASH 光路组成、31 MHz 与 5×5×5.5 mm 三维寻址指标，以及二值振幅效率与活体动态散射的限制
-      weixin_channels: 讲清这项光电协同做法怎么绕开器件本身刷新率限制，以及它目前更适合静态高速激光加工/显微而非活体深层成像的原因
-    visual_recipe:
-      type: custom_process_animation
-      scenes:
-        - 刷新率量级实时跃升对照（LC-SLM 几百 Hz → DMD ~20 kHz → FLASH 31 MHz）
-        - 1D 谐振扫描器高速扫过 2D DMD 行阵列 → 柱面镜 → 散射介质后三维体积内焦点实时跳变
-        - DMD 微镜开态透射 vs 关态折进吸光筒的光能利用率实时对比
-        - 静态预标定散射介质聚焦成功 vs 动态散射介质焦斑散开对比
 
   - topic_id: c2_02_lensless_3d_imaging
     pillar: 高速光场调控与计算成像
     trial_batch: false
-    title: 去掉传统镜头，靠一片编码掩膜和算法做单曝光三维成像
+    wave: wave01
+    title: 去掉内窥镜前端的厚重镜组，靠一片扩散片和算法做单曝光三维成像
     paper:
-      title: Lensless computational imaging with coded apertures / diffusers (2024 review & advances)
-      journal: Nature Photonics / Optica (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Single-shot 3D incoherent imaging with diffuser endoscopy
+      journal: Light: Advanced Manufacturing (2024)
+      doi: 10.37188/lam.2024.015
     physics_points:
-      - 传统相机靠厚镜组把物点一一映射到像点，无透镜相机把镜头换成紧贴传感器的扩散片或相位掩膜
-      - 传感器拍到的是混叠散斑图，靠提前测好的点扩散函数和重建算法恢复三维深度与图像
-      - 局限性：光通量与信噪比在弱光下下降明显，重建依赖算力和场景稀疏度，还难以取代高画质主摄
-    platform_angles:
-      douyin: 拆掉镜头拍出来全是糊掉的噪点，算法怎么把清晰画面和深度反算回来
-      bilibili: 对比传统折射成像与编码掩膜点扩散函数卷积模型，讲清信噪比和动态场景限制
-      weixin_channels: 超薄模组和内窥/可穿戴场景为什么关注无透镜成像，以及它距离消费级拍照还差什么
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [传统镜组点对点成像 vs 扩散片混叠编码再迭代重建的过程]
+      - 传统微创光纤内窥镜前面往往带着刚性透镜组，既占体积又只能固定盯住某一个焦面
+      - 这篇论文把传统透镜换成一片极薄的光学扩散片，让不同深度的非相干三维物体在单次曝光里被编码成二维散斑图
+      - 结合神经网络做快速计算重建，突破了传统光学记忆效应的视野限制，可以在视频帧率下恢复细胞级分辨率的三维体成像
+      - 局限性：扩散片会把光摊开导致信噪比在弱荧光条件下更吃紧，而且重建高度依赖提前采集标定数据和网络泛化能力，遇到光纤大幅弯折或超出训练分布的场景还容易失真
 
   - topic_id: c2_03_scattering_medium_imaging
     pillar: 高速光场调控与计算成像
     trial_batch: false
-    title: 光打进浑浊生物组织立刻散成一片，波前整形怎么在后面重新聚出焦点
+    wave: wave02
+    title: 浑浊介质一直在动，波前整形怎么绕开剧烈抖动找到稳定光通道
     paper:
-      title: High-speed wavefront shaping through dynamic scattering media
-      journal: Nature Photonics / Light: Science & Applications (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Threading light through dynamic complex media
+      journal: Nature Photonics (2025)
+      doi: 10.1038/s41566-025-01642-z
     physics_points:
-      - 生物组织里的多次散射并没有消灭光学信息，而是把相位彻底打乱
-      - 通过测量传输矩阵或反馈优化入射波前相位，可以让散射光在目标点重新相长干涉
-      - 局限性：活体血流引起的散斑退相干时间只有毫秒级，对测控闭环速度要求极高
-    platform_angles:
-      douyin: 光照进毛玻璃或皮肤为什么会糊，波前整形怎么把散掉的光重新拧回一个亮点
-      bilibili: 讲清传输矩阵、相长干涉原理以及毫秒级活体退相干时间带来的速度限制
-      weixin_channels: 深层生物光学显微一直卡在散射问题上，这项路线目前走到哪一步、还差什么
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [平面波过散射层散成散斑 vs 调制相位波前重新汇聚成亮焦点]
+      - 以往穿过动态散射介质做波前整形，大多是拼命提高空间光调制器和反馈闭环的速度，去追赶毫秒级变化的散斑
+      - 这篇 2025 年发表在《自然·光子学》的论文反过来去寻找动态介质里变化最慢、时间上最稳定的传输本征通道，相当于把光路从相对安静的区域穿过去
+      - 作者引入了时间平均传输矩阵，并利用物理实现的伴随梯度下降法，把寻找稳定通道的优化速度提升了两个数量级，在弯折的多模光纤和动态散射体里都能显著压低输出起伏
+      - 局限性：前提是介质里确实存在相对慢变或静止的局部通道；如果整个光路截面都在剧烈且无规律地实时翻涌，稳定通道本身会消失，还是绕不开实时高速测控的硬件门槛
 
   # ── 组 2｜微纳光学、超构透镜与光计算芯片 ───────────────────────────────────
   - topic_id: c2_04_achromatic_metalens_aperture
     pillar: 微纳光学、超构透镜与光计算芯片
     trial_batch: false
-    title: 把镜头压成头发丝厚度的超构透镜，为什么口径做大就容易出现色差和效率下降
+    wave: wave02
+    title: 给超构透镜加一层阶梯色散补偿基底，高数值孔径下的宽带色差能压住多少
     paper:
-      title: Large-aperture broadband achromatic metalens trade-offs
-      journal: Light: Science & Applications / Nature Photonics (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Broadband achromatic metalens for high-resolution imaging
+      journal: Light: Science & Applications (2025)
+      doi: 10.1038/s41377-025-01858-2
     physics_points:
-      - 超构透镜用亚波长纳米柱阵列引入局域相位延迟，替代玻璃曲面厚度实现聚焦
-      - 要在宽波段同时消色差，需要纳米柱提供足够大的群延迟范围，口径和数值孔径一大就会撞上物理带宽-厚度上限
-      - 局限性：可见光宽带大口径下衍射效率、杂散光和深紫外光刻良率仍是主要门槛
-    platform_angles:
-      douyin: 一片比头发丝还薄的平面玻璃怎么当镜头用，又为什么现在手机主摄还用不上它
-      bilibili: 从相移与群延迟物理约束讲清口径、数值孔径、带宽和效率之间的互相制约
-      weixin_channels: 超构透镜目前适合红外、单色传感和小型模块，距离替代宽带大口径成像镜组还有多远
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [玻璃曲面折光 vs 纳米柱阵列相移聚焦，单色完美汇聚切到 RGB 宽带出现轴向色差]
+      - 平面超构透镜想同时做到高数值孔径、大口径和宽波段消色差非常难，因为单靠纳米柱自身很难提供足够大的相位和群延迟色散补偿范围
+      - 这篇 2025 年发表在《Light: Science & Applications》的论文在纳米结构下面加了一层分步相位色散补偿（SPDC）基底，分担了大部分宽带相位补偿压力
+      - 在 650 到 1000 纳米的宽波段内，做到了数值孔径高达 0.9 的宽带消色差聚焦，设计的透镜半径做到了 20.1 和 30.0 微米
+      - 局限性：仿真聚焦效率大约在 22.4% 到 29.1%，而实际加工出来的实验效率降到了大约 10%，主要受限于阶梯基底的台阶高度和形貌加工误差；口径也仍在几十微米量级，离厘米级消费相机镜头差着好几个量级
 
   - topic_id: c2_05_photonic_neural_chip
     pillar: 微纳光学、超构透镜与光计算芯片
     trial_batch: false
-    title: 光子芯片用光干涉做矩阵乘法，算得这么快，为什么还取代不了显卡
+    wave: wave02
+    title: 在硅光芯片里用低折射率差逆向设计做矩阵乘法，算得快但卡在哪
     paper:
-      title: Integrated photonic processors for optical matrix multiplication
-      journal: Nature / Nature Photonics (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Inverse-designed low-index-contrast structures on a silicon photonics platform for vector–matrix multiplication
+      journal: Nature Photonics (2024)
+      doi: 10.1038/s41566-024-01394-2
     physics_points:
-      - 利用马赫-曾德尔干涉仪网络或多波长微环阵列，光信号穿过芯片即可并行完成矩阵向量乘法
-      - 局限性：光路本身极快且低能耗，但电-光、光-电转换（DAC/ADC）的功耗与面积、以及模拟计算有限有效位数（通常 4~8 bit）限制了整机效率
-    platform_angles:
-      douyin: 用光在芯片里直接算矩阵听着很省电，但卡住它的反而是进出芯片的电光转换
-      bilibili: 拆解马赫-曾德尔干涉仪阵列怎么完成线性变换，以及 DAC/ADC 功耗和有效精度限制
-      weixin_channels: 客观评估光计算芯片目前真正有优势的细分场景，而不是拿它和通用 GPU 硬比
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [多波长输入进 MZI 干涉阵列做矩阵乘法 + 两侧 DAC/ADC 功耗占比示意]
+      - 传统硅光逆向设计超构结构经常依赖强谐振特征，导致工作带宽很窄、对微纳加工误差极度敏感，也很难扩展到更多输入通道
+      - 这篇 2024 年发表在《自然·光子学》的论文采用基于有效折射率近似的二维低折射率差逆向设计，做出了紧凑、前向传播且弱谐振的非晶态片上透镜型结构
+      - 作者实验验证了 2×2 和 3×3 的光学向量-矩阵乘法芯片，并在设计层面演示了 10×10 矩阵结构
+      - 局限性：这类结构刻好之后权重基本是固定的，不像电芯片那样随时改写参数；而且真要做成实用系统，片外的数模与模数转换功耗、有效计算精度以及继续放大到上百通道后的串扰和插损，都还是现实难题
 
   - topic_id: c2_06_silicon_opa_lidar
     pillar: 微纳光学、超构透镜与光计算芯片
     trial_batch: false
-    title: 把激光雷达做成一块没有机械转动的硅光芯片：光学相控阵难在哪
+    wave: wave03
+    title: 把单孤子微腔光频梳和硅光相控阵接在一起，无机械转动的并行激光雷达怎么做
     paper:
-      title: Large-scale silicon optical phased arrays for solid-state LiDAR
-      journal: Optica / Nature Photonics (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Single soliton microcomb combined with optical phased array for parallel FMCW LiDAR
+      journal: Nature Communications (2025)
+      doi: 10.1038/s41467-025-56483-9
     physics_points:
-      - 光学相控阵通过控制上百到上千个波导通道的相位差，实现纯固态光束偏转扫描
-      - 阵元间距大于半波长就会产生栅瓣，浪费激光能量并引起测距误判；热光移相器功耗和片上串扰限制规模扩展
-    platform_angles:
-      douyin: 去掉机械旋转的芯片级激光雷达是怎么靠相位差把激光甩出去的，为什么容易出鬼影旁瓣
-      bilibili: 从阵列间距与半波长条件讲清栅瓣产生原理、大视场角扫描和移相器功耗问题
-      weixin_channels: 固态激光雷达多条技术路线里，硅光 OPA 目前的进度与量产前要跨过的几个坎
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [多通道移相器相位梯度变化驱动远场主瓣偏转 + 阵元间距过大出现旁瓣]
+      - 纯固态硅光相控阵（OPA）靠芯片上的波导相位控制和波长色散扫描光束，不需要任何机械转镜，但在兼顾多通道并行探测和窄光束发散角上一直很吃力
+      - 这篇 2025 年发表在《自然·通讯》的论文把单孤子微腔光频梳和集成硅光相控阵结合起来，用宽波导加连续域束缚态（BIC）做出超长光栅天线阵列
+      - 借着孤子微梳同时输出的多条独立波长通道，系统能够并行开展调频连续波（FMCW）相干测距和测速，直接生成三维点云，并突破了单个孤子光频梳本身的调制带宽限制
+      - 局限性：硅光相控阵的片上插损、大阵元下的旁瓣抑制、以及把泵浦激光器、微腔光频梳和相控阵做成低功耗单片封装的良率与成本，离车规级大规模量产还有明显距离
 
   # ── 组 3｜量子光学与中性原子光镊 ───────────────────────────────────────────
   - topic_id: c2_07_caltech_6100_atoms
     pillar: 量子光学与中性原子光镊
     trial_batch: false
+    wave: wave01
     title: 真空腔里同时抓住 6100 个中性原子、相干时间 12.6 秒，这篇《自然》论文背后卡在哪
     paper:
       title: A tweezer array with 6,100 highly coherent atomic qubits
-      journal: Nature (2024/2025)
+      journal: Nature (2025)
       doi: 10.1038/s41586-025-09641-4
     physics_points:
       - 加州理工团队在约 12,000 个光镊位点中同时囚禁超 6,100 个中性铯原子
       - 超精细量子比特相干时间达到 12.6 秒，室温真空囚禁寿命约 23 分钟，成像存活率 99.9895%、保真度超 99.99%
       - 局限性：本篇验证的是大规模单比特操控、成像与相干搬运，还没在全阵列上同时跑通高保真多比特里德堡纠缠门；上万光镊对激光功率、热稳定性和多路光学系统提出了很高要求
-    platform_angles:
-      douyin: 6100 个原子同时悬在真空腔里稳住 23 分钟，讲清光镊怎么抓原子、以及离真正容错量子计算机还差哪一步
-      bilibili: 逐项核对 12,000 位点、12.6 秒相干时间和 99.99% 成像保真度，再对照 357 元件冷原子平台看多路光学系统复杂度
-      weixin_channels: 中性原子路线这两年进展很快，客观说明这篇论文迈过了哪道门槛、工程上还有哪些问题待解
-    visual_recipe:
-      type: custom_process_animation_plus_library
-      scenes: [光镊阵列囚禁与单原子相干搬运动画 + 真空腔与 357 元件冷原子平台对照]
 
   - topic_id: c2_08_integrated_entangled_photons
     pillar: 量子光学与中性原子光镊
     trial_batch: false
-    title: 把一整张量子光学实验台缩进一块硅芯片，芯片纠缠光源现在的损耗卡在哪
+    wave: wave03
+    title: 氮化硅本身没有二阶非线性，怎么在高 Q 微环里直接做出每秒 80 万对下转换光子
     paper:
-      title: Integrated photonic quantum entanglement sources and processors
-      journal: Nature / Nature Photonics (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Down-converted photon pairs in a high-Q silicon nitride microresonator
+      journal: Nature (2025)
+      doi: 10.1038/s41586-025-08662-3
     physics_points:
-      - 借助微环谐振腔里的自发四波混频，在硅光或氮化硅芯片上直接产生高质量纠缠光子对
-      - 局限性：光子进出芯片的端面耦合损耗、波导传输损耗和单光子探测器集成仍是制约多光子扩展的关键
-    platform_angles:
-      douyin: 几米长的量子光学平台缩成指甲盖大的芯片，现在最头疼的是光一进一出就丢掉一大半
-      bilibili: 讲清片上微环四波混频产生纠缠光子的过程，以及耦合损耗对多光子符合计数的指数级影响
-      weixin_channels: 集成光量子芯片相比桌面实验台的优势和当前必须先补齐的封装与损耗短板
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [泵浦光进片上微环产生双光子纠缠对 + 端面耦合损耗随光子数放大示意]
+      - 氮化硅芯片波导损耗极低，非常适合做大规模集成光量子电路，但因为是非晶材料，天生缺少二阶非线性，过去很难直接做自发参量下转换（SPDC）纠缠光源
+      - 这篇 2025 年发表在《自然》上的论文把高 Q 值氮化硅微腔的场增强和全光诱导空间电荷场结合起来，在片上诱导出了等效二阶非线性
+      - 实验实现了窄线宽自发参量下转换，片上光子对产生率达到每秒 80 万对（0.8 MHz），并通过符合计数验证了量子关联特性
+      - 局限性：光致极化需要专门的写入条件并保持长期稳定；而且把这些光子对高效耦合出芯片、对接低损耗片上路由和单光子探测器，整条链路里的端面耦合和封装损耗仍是扩展多光子纠缠的主要门槛
 
   - topic_id: c2_09_optical_lattice_clock
     pillar: 量子光学与中性原子光镊
     trial_batch: false
-    title: 精度做到 10 的负 19 次方的光晶格原子钟，为什么连室温发出的热辐射都要算进去
+    wave: wave03
+    title: 系统不确定度做到 8.1 乘以 10 的负 19 次方，锶光晶格钟为什么连腔壁热辐射都要重算
     paper:
-      title: Optical lattice clock at 10^-19 systematic uncertainty
-      journal: Physical Review Letters / Nature (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Clock with 8×10^-19 Systematic Uncertainty
+      journal: Physical Review Letters (2024)
+      doi: 10.1103/PhysRevLett.133.023401
     physics_points:
-      - 驻波激光构成的光晶格把成千上万个冷原子固定在“魔术波长”势阱里，大幅压低量子投影噪声
-      - 精度高到 10^-19 量级后，连真空腔壁室温黑体辐射引起的微小能级频移和几毫米高度差的引力红移都必须精确标定
-    platform_angles:
-      douyin: 一台宇宙诞生至今误差不到一秒的原子钟，连实验室墙壁发出的红外热辐射都会把它带偏
-      bilibili: 解释魔术波长光晶格原理、黑体辐射频移标定方法，以及毫米级高度差测引力红移的物理含义
-      weixin_channels: 高精度光学频率基准除了授时，在大地测量和基础物理检验里的实际用途
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [激光驻波光晶格囚禁原子 + 腔壁红外热辐射扰动能级对比]
+      - JILA 团队在竖直方向的浅一维光晶格里囚禁稀薄的费米子锶 87 原子，把光晶格钟的总系统不确定度压到了 8.1×10^-19
+      - 精度到了这个量级，真空腔壁在室温下发出的黑体辐射引起的一点点能级频移就成了主要误差来源之一；作者通过精确控制多体效应重新标定了关键能级寿命，并精密测量了二阶塞曼系数
+      - 除了主要修正确认项外，其余各项系统误差源都被评估并控制到了 1×10^-19 以下
+      - 局限性：这套系统目前仍是依赖复杂激光冷却、超高真空和精密热屏蔽的国家级实验室装置，体积、功耗与连续运行维护成本极高，做成可搬运、可野外长期工作的工程样机还需要大幅简化光学和温控系统
 
   # ── 组 4｜生物医学光学与激光前沿 ───────────────────────────────────────────
   - topic_id: c2_10_nejm_prima_retinal_implant
     pillar: 生物医学光学与激光前沿
     trial_batch: true
+    wave: wave01
     title: 眼底放一块 30 微米厚的光伏微芯片，帮黄斑萎缩老人重新读出字母
     paper:
       title: Subretinal Photovoltaic Implant to Restore Vision in Geographic Atrophy Due to AMD
@@ -216,57 +170,36 @@ topics:
       doi: 10.1056/NEJMoa2501396
     physics_points:
       - 针对老年性黄斑变性晚期的干性地图样萎缩（黄斑区感光细胞不可逆死亡，周边还有余光但中心视野是一块暗点）
-      - 系统由外置采集/增强图像的近红外投影眼镜 + 植入视网膜下的 2×2 mm、30 μm 厚光伏微芯片（PRIMA）组成
-      - 眼镜投射近红外光到眼底像素阵列，就地光电转换产生微弱电刺激激活内层双极细胞，保留内层视网膜信号处理通路；植入体无电池、无穿眼球引线、无固定钉
-      - 临床结果：38 人植入、32 人完成 12 个月随访，约 81% 患者相对自身基线获得有临床意义的视力改善，一部分人恢复了读字母和单词的功能
-      - 局限性：单臂研究没有设对照组；100 μm 像素对应的原生分辨率仍然很低，清晰读字高度依赖外置眼镜的数字变焦与对比度增强；38 人样本和 12 个月随访期还需更长期观察
-    platform_angles:
-      douyin: 一块没有电池也没有电线的 30 微米光伏芯片放进眼底，怎么靠眼镜打近红外光让老人重新认字，同时说清没对照组和靠变焦的两个现实限制
-      bilibili: 从地图样萎缩病理缺口、为什么刺激双极细胞而不是神经节细胞、无电池无引线工程设计，到 38 人临床数据与 3 项明确局限逐条复核
-      weixin_channels: 讲清这项发表在《新英格兰医学杂志》的人工视觉临床进展做到了哪一步、为什么是扎实进展，以及离自然高清独立视觉还有多远
-    visual_recipe:
-      type: custom_process_animation
-      scenes:
-        - 黄斑地图样萎缩视野模拟（周边有余光、中心是一块暗点看不清字）
-        - 眼镜采集画面增强对比度 → 投射 880 nm 近红外光穿过眼球打在视网膜下 2×2 mm、30 μm 光伏芯片上
-        - 光伏像素阵列光电转换激活双极细胞（对照保留内层视网膜通路 vs 直接刺激神经节细胞）
-        - 100 μm 像素原生低分辨率 vs 外置数字变焦撑起读字清晰度 + 38 人植入/32 人随访/12 个月临床边界对照
+      - 系统由外置采集/增强图像的 880 nm 近红外投影眼镜 + 植入视网膜下的 2×2 mm、30 μm 厚光伏微芯片（PRIMA）组成，无电池、无引线、无固定钉
+      - 临床结果：38 人植入、32 人完成 12 个月随访，约 81% 患者相对自身基线获得有临床意义的视力改善，平均多认出约 25 个字母
+      - 局限性：单臂研究没有设对照组；100 μm 像素对应的原生分辨率很低，认字高度依赖外置眼镜数字变焦；38 人样本和 12 个月随访期还需长期观察
 
   - topic_id: c2_11_onchip_narrow_linewidth_laser
     pillar: 生物医学光学与激光前沿
     trial_batch: false
-    title: 把桌面级超窄线宽激光器做进一块光子芯片，噪声怎么压下来
+    wave: wave04
+    title: 用一只硅芯片上的氮化硅微环，同时搞定窄线宽稳频和光隔离
     paper:
-      title: Ultra-low-noise integrated narrow-linewidth lasers and microcombs
-      journal: Nature / Optica (2024/2025)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Unified laser stabilization and isolation on a silicon chip
+      journal: Nature Photonics (2024)
+      doi: 10.1038/s41566-024-01539-3
     physics_points:
-      - 传统窄线宽外腔激光器依赖笨重的机械稳频腔，片上通过超低损耗氮化硅微腔自注入锁定可将线宽压到赫兹至百赫兹级
-      - 局限性：异质集成封装成本、输出功率上限与长时间温漂锁定仍是工程量产难点
-    platform_angles:
-      douyin: 以前要占半张实验台的窄线宽激光器，怎么靠片上微环自注入锁定缩成一块小芯片
-      bilibili: 讲清氮化硅高 Q 微腔自注入锁定压线宽的机理，以及片上功率与封装成本的现实问题
-      weixin_channels: 光通信、相干激光雷达和原子传感为什么都在等低成本片上窄线宽光源
-    visual_recipe:
-      type: custom_process_animation
-      scenes: [宽线宽激光谱线进高 Q 微环反馈后压窄为尖锐单峰]
+      - 集成半导体激光器在芯片上一直有两个老麻烦：一是本身线宽太宽、频率噪声高；二是特别怕反射光倒灌回激光腔，而传统磁光隔离器又很难和硅光工艺兼容
+      - 这篇 2024 年发表在《自然·光子学》的论文用同一个高 Q 氮化硅微环谐振腔，把自注入锁频和无源光学隔离合二为一，做成了 CMOS 兼容的一体化片上稳频隔离器
+      - 实验在集成 DFB 激光器上同时实现了 14 dB 的无源光隔离，以及 25 到 35 dB 的频率噪声压低，能稳定一键锁定窄线宽输出
+      - 局限性：14 dB 的隔离度离商用分立磁光隔离器动辄 30 到 40 dB 以上的隔离能力还有差距，而且这类无源微环依赖特定光功率与热调谐锁定窗口，在宽温区和强反射场景下的鲁棒性还需进一步验证
 
   - topic_id: c2_12_wafer_subwavelength_inspection
     pillar: 生物医学光学与激光前沿
     trial_batch: false
-    title: 晶圆上的划痕比光波长小好几倍，光学检测怎么换个照明角度就把它揪出来
+    wave: wave04
+    title: 晶圆上的缺陷比可见光波长小十几倍，多方位暗场散射怎么把它找出来
     paper:
-      title: Deep-subwavelength semiconductor wafer defect inspection via structured/dark-field optics
-      journal: Light: Science & Applications / Optica (2024)
-      doi: TBD_VERIFY_BEFORE_PRODUCTION
+      title: Azimuth-guided image fusion method for sub-λ/18 defect inspection using a laser scattering darkfield imaging system
+      journal: Optics Express (2026)
+      doi: 10.1364/OE.581938
     physics_points:
-      - 明场同轴照明下，深亚波长纳米颗粒或微划痕的微弱散射光会被晶圆镜面强反射淹没
-      - 切到多角度斜照暗场或偏振散射探测，把镜面零级反射光避开物镜收集孔径，只收集缺陷散射光，信噪比大幅提升
-      - 局限性：检出尺寸压到十几纳米后，晶圆本身表面粗糙度背景噪声与检测吞吐速度成为主要瓶颈
-    platform_angles:
-      douyin: 同样一片晶圆，正着照啥也看不见，斜着换个角度打光，纳米划痕立刻亮出来
-      bilibili: 对比同轴明场与五路斜照暗场的光路收集角度，讲清镜面零级光抑制和表面粗糙度噪声限制
-      weixin_channels: 半导体前道光学检测为什么既要检出几十纳米缺陷，又要兼顾每小时检测片数
-    visual_recipe:
-      type: custom_process_animation_plus_library
-      scenes: [同机位对比同轴明场 A5 vs 斜照暗场 A1 + 五路照明晶圆检测光路动画]
+      - 半导体前道检测要在很大面积的晶圆上高速找纳米级划痕和微粒，同轴明场里镜面强反射很容易把微弱缺陷淹没，而普通可见光暗场又受限于表面粗糙度散射和电子噪声
+      - 这篇 2026 年发表在《Optics Express》的论文基于矢量电磁理论建模，利用不同方向亚波长缺陷对照明方位角的强烈依赖，提出了一种方位角引导的图像融合策略
+      - 在优化配置的激光散射暗场成像系统里，对大面积晶圆实现了宽度小于十八分之一波长的深亚波长缺陷有效识别
+      - 局限性：多方位采集与融合会增加光学通道复杂度和算力开销；当工艺节点继续微缩、晶圆表面图形本身结构越来越密时，如何把缺陷散射和周期性图形背景噪声分开、同时不拖慢每小时晶圆检测吞吐量，依然是前道量测设备的难点
