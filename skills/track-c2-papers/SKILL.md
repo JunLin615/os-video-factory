@@ -42,8 +42,10 @@ description: IP2（光学前沿与论文快报，如 c2）专用内容产线 Ski
 2. **数据与局限同样可视化**：论文的亮点指标（如 31 MHz、81% 改善）和局限（如关态进吸光筒损耗、100 μm 像素原生分辨率 vs 外置变焦、单臂无对照组）都做直白直观的对照动效，让观众边听边一眼看懂。
 3. **封面短标题**：`hook` 控制在 12 字以内或按标点换行，绝不把一个词劈在两行。
 
-## 全矩阵共用的光学画面规范
+## v3 光学导演与审片
 
-光路、镜头、器件和实验台结构优先用 os-optics 原生 3D（optical_scene.glb 运镜或 view 多机位）或 Blender 实物 3D。禁止用扁平线条图撑完整条光学视频。2D 只用于角落的简短 HUD 数值或论文原图局部放大。竖屏成片仍为 9:16，舞台素材按 9:10（1080×1200）满宽构图。把空间留给主体，别重复列小字。
+每次精做一篇。保留整段真声和原始逐字时间戳。用 `core.render.director.Director` 把词序号映射到全画幅镜头和独立字幕断点，约每 3–7 秒交代一次实质变化。允许同一物理过程跨拍，禁止单靠绕拍或慢放大撑过 4 秒。
 
-工程分镜用 `visual_type=os_optics` 和 `motion=media_showcase`。在 `asset.shoot` 里填 `kind: glb_3d`、`mode: auto`，用 `project` 指向工程 JSON，或用 `input` 指向已算好的运行目录。背景色跟随平台配色填写。默认 `fit_mode: contain` 保留外框。逐帧确认入射、折转和出射都在画内后，才在 `asset` 上用 `fit_mode: cover` 铺满。
+从环境变量 OS_OPTICS_BIN、OS_MECH_BIN、OS_RENDER_BIN 定位三引擎。用 os-optics 追迹，os-mech 构建有支承的装配，os-render 的 studio / precision、CUDA 降噪与 timeline patch 驱动器件。光束按光程叠加细芯、外晕和脉冲，标明原理示意和实测的区别。旧稿可沿用原有播放器。
+
+用 core.assets.paper_pdf 裁取已发表 PDF 首页及核心原图，按句扫亮数字、放大局部并标注图号、期刊和年份。保留作者、授权与 DOI，片尾留两秒静音。用 core.quality_gate.motion.audit 复核实际 MP4 的主体区动态，逐拍检查物体运动、字幕和口播是否一致。论文证据镜头须单独核查标注位置。

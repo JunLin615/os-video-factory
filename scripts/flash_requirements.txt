@@ -1,0 +1,5 @@
+# Optional additions to the os-render Studio Python environment
+numpy>=2
+Pillow>=10
+PyMuPDF>=1.24
+imageio-ffmpeg>=0.6
