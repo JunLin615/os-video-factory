@@ -75,7 +75,7 @@ class Director:
             if process.wait():
                 raise RuntimeError("encoding failed")
 
-    def mux(self, video, target, audio=None, tail=2):
+    def mux(self, video, target, audio=None, tail=2, target_lufs=-14):
         ff = imageio_ffmpeg.get_ffmpeg_exe()
         audio = audio or self.audio
         if Path(audio).suffix.lower() == ".wav":
@@ -85,7 +85,7 @@ class Director:
                 if abs(wav.getnframes() / wav.getframerate() - self.duration) > 0.04:
                     raise ValueError("WAV and timeline durations disagree")
         base = f"aresample=48000,aformat=channel_layouts=stereo,atrim=end={self.duration}"
-        norm = "loudnorm=I=-14:TP=-1.5:LRA=11"
+        norm = f"loudnorm=I={target_lufs}:TP=-1.5:LRA=11"
         first = subprocess.run(
             [
                 ff,
