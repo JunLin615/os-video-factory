@@ -386,3 +386,31 @@ def test_native_sse_paragraph(workspace, monkeypatch, settings, script, mime):
         ("光", 80, 125), ("阑，", 125, 175), ("去。", 190, 300),
         ("铷", 800, 980), ("87", 990, 1480), ("啊？", 1530, 2000),
     ]
+
+
+def test_sse_block_rate_guard_retries_rushed_opening(workspace, monkeypatch, settings, script):
+    script.persona_id = "c2"
+    text = "激光扫描系统里的空间光调制器速度往往受到整帧写入带宽限制，因此需要新的扫描配合方案。"
+    script.segments = [script.segments[0].model_copy(update=dict(segment_id="s01", narration=text, pause_after_ms=0))]
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("C2_VOICE_ID", "test-voice")
+    rates_seen = []
+
+    def handler(req):
+        body = json.loads(req.content)
+        rates_seen.append(body["parameters"].get("rate"))
+        # First call rushes at ~6.4 ch/s (~6.4s for 41 chars); retry settles at ~4.8 ch/s (~8.5s)
+        dur_ms = 6400 if len(rates_seen) == 1 else 8500
+        pcm = b"\x01\x02" * (dur_ms * 24)
+        step = dur_ms // len(text)
+        words = [(c, i * step, (i + 1) * step) for i, c in enumerate(text)]
+        return sse_response(pcm, words)
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(handler))
+    )
+    tl = asyncio.run(create_provider(script, settings).synthesize(script, workspace / "audio"))
+    assert len(rates_seen) == 2
+    assert rates_seen[0] is None and rates_seen[1] is not None and rates_seen[1] < 1.0
+    assert tl.duration_ms >= 8400
+
