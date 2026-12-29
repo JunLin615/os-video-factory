@@ -24,8 +24,7 @@ topics:
   # ── 组 1｜高速光场调控与计算成像 ───────────────────────────────────────────
   - topic_id: c2_01_flash_31mhz_dmd
     pillar: 高速光场调控与计算成像
-    trial_batch: true
-    status: rendered_3d
+    status: v3_pilot_done
     title: 用二维数字微镜配一维高速谐振扫描，把三维全息聚焦刷新率做到 31 MHz
     paper:
       title: Large-volume focus control at 10 MHz refresh rate via fast line-scanning amplitude-encoded scattering-assisted holography
@@ -39,12 +38,11 @@ topics:
 
   - topic_id: c2_02_lensless_3d_imaging
     pillar: 高速光场调控与计算成像
-    trial_batch: false
-    wave: wave01
+    status: ready_for_v3
     title: 去掉内窥镜前端的厚重镜组，靠一片扩散片和算法做单曝光三维成像
     paper:
       title: Single-shot 3D incoherent imaging with diffuser endoscopy
-      journal: Light: Advanced Manufacturing (2024)
+      journal: "Light: Advanced Manufacturing (2024)"
       doi: 10.37188/lam.2024.015
     physics_points:
       - 传统微创光纤内窥镜前面往往带着刚性透镜组，既占体积又只能固定盯住某一个焦面
@@ -54,8 +52,7 @@ topics:
 
   - topic_id: c2_03_scattering_medium_imaging
     pillar: 高速光场调控与计算成像
-    trial_batch: false
-    wave: wave02
+    status: ready_for_v3
     title: 浑浊介质一直在动，波前整形怎么绕开剧烈抖动找到稳定光通道
     paper:
       title: Threading light through dynamic complex media
@@ -70,12 +67,11 @@ topics:
   # ── 组 2｜微纳光学、超构透镜与光计算芯片 ───────────────────────────────────
   - topic_id: c2_04_achromatic_metalens_aperture
     pillar: 微纳光学、超构透镜与光计算芯片
-    trial_batch: false
-    wave: wave02
+    status: ready_for_v3
     title: 给超构透镜加一层阶梯色散补偿基底，高数值孔径下的宽带色差能压住多少
     paper:
       title: Broadband achromatic metalens for high-resolution imaging
-      journal: Light: Science & Applications (2025)
+      journal: "Light: Science & Applications (2025)"
       doi: 10.1038/s41377-025-01858-2
     physics_points:
       - 平面超构透镜想同时做到高数值孔径、大口径和宽波段消色差非常难，因为单靠纳米柱自身很难提供足够大的相位和群延迟色散补偿范围
@@ -85,8 +81,7 @@ topics:
 
   - topic_id: c2_05_photonic_neural_chip
     pillar: 微纳光学、超构透镜与光计算芯片
-    trial_batch: false
-    wave: wave02
+    status: ready_for_v3
     title: 在硅光芯片里用低折射率差逆向设计做矩阵乘法，算得快但卡在哪
     paper:
       title: Inverse-designed low-index-contrast structures on a silicon photonics platform for vector–matrix multiplication
@@ -100,8 +95,7 @@ topics:
 
   - topic_id: c2_06_silicon_opa_lidar
     pillar: 微纳光学、超构透镜与光计算芯片
-    trial_batch: false
-    wave: wave03
+    status: v3_pilot_done
     title: 把单孤子微腔光频梳和硅光相控阵接在一起，无机械转动的并行激光雷达怎么做
     paper:
       title: Single soliton microcomb combined with optical phased array for parallel FMCW LiDAR
@@ -116,8 +110,7 @@ topics:
   # ── 组 3｜量子光学与中性原子光镊 ───────────────────────────────────────────
   - topic_id: c2_07_caltech_6100_atoms
     pillar: 量子光学与中性原子光镊
-    trial_batch: false
-    wave: wave01
+    status: ready_for_v3
     title: 真空腔里同时抓住 6100 个中性原子、相干时间 12.6 秒，这篇《自然》论文背后卡在哪
     paper:
       title: A tweezer array with 6,100 highly coherent atomic qubits
@@ -130,8 +123,7 @@ topics:
 
   - topic_id: c2_08_integrated_entangled_photons
     pillar: 量子光学与中性原子光镊
-    trial_batch: false
-    wave: wave03
+    status: ready_for_v3
     title: 氮化硅本身没有二阶非线性，怎么在高 Q 微环里直接做出每秒 80 万对下转换光子
     paper:
       title: Down-converted photon pairs in a high-Q silicon nitride microresonator
@@ -145,8 +137,7 @@ topics:
 
   - topic_id: c2_09_optical_lattice_clock
     pillar: 量子光学与中性原子光镊
-    trial_batch: false
-    wave: wave03
+    status: ready_for_v3
     title: 系统不确定度做到 8.1 乘以 10 的负 19 次方，锶光晶格钟为什么连腔壁热辐射都要重算
     paper:
       title: Clock with 8×10^-19 Systematic Uncertainty
@@ -161,8 +152,7 @@ topics:
   # ── 组 4｜生物医学光学与激光前沿 ───────────────────────────────────────────
   - topic_id: c2_10_nejm_prima_retinal_implant
     pillar: 生物医学光学与激光前沿
-    trial_batch: true
-    wave: wave01
+    status: ready_for_v3
     title: 眼底放一块 30 微米厚的光伏微芯片，帮黄斑萎缩老人重新读出字母
     paper:
       title: Subretinal Photovoltaic Implant to Restore Vision in Geographic Atrophy Due to AMD
@@ -176,8 +166,7 @@ topics:
 
   - topic_id: c2_11_onchip_narrow_linewidth_laser
     pillar: 生物医学光学与激光前沿
-    trial_batch: false
-    wave: wave04
+    status: ready_for_v3
     title: 用一只硅芯片上的氮化硅微环，同时搞定窄线宽稳频和光隔离
     paper:
       title: Unified laser stabilization and isolation on a silicon chip
@@ -191,8 +180,7 @@ topics:
 
   - topic_id: c2_12_wafer_subwavelength_inspection
     pillar: 生物医学光学与激光前沿
-    trial_batch: false
-    wave: wave04
+    status: ready_for_v3
     title: 晶圆上的缺陷比可见光波长小十几倍，多方位暗场散射怎么把它找出来
     paper:
       title: Azimuth-guided image fusion method for sub-λ/18 defect inspection using a laser scattering darkfield imaging system
