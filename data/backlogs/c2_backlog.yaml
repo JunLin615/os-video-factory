@@ -24,7 +24,7 @@ topics:
   # ── 组 1｜高速光场调控与计算成像 ───────────────────────────────────────────
   - topic_id: c2_01_flash_31mhz_dmd
     pillar: 高速光场调控与计算成像
-    status: v3_pilot_done
+    status: dispatched
     title: 用二维数字微镜配一维高速谐振扫描，把三维全息聚焦刷新率做到 31 MHz
     paper:
       title: Large-volume focus control at 10 MHz refresh rate via fast line-scanning amplitude-encoded scattering-assisted holography
@@ -52,7 +52,7 @@ topics:
 
   - topic_id: c2_03_scattering_medium_imaging
     pillar: 高速光场调控与计算成像
-    status: v3_batch02_done
+    status: v3_packaged_ready
     title: 浑浊介质一直在动，波前整形怎么绕开剧烈抖动找到稳定光通道
     paper:
       title: Threading light through dynamic complex media
@@ -81,7 +81,7 @@ topics:
 
   - topic_id: c2_05_photonic_neural_chip
     pillar: 微纳光学、超构透镜与光计算芯片
-    status: v3_batch02_done
+    status: v3_packaged_ready
     title: 在硅光芯片里用低折射率差逆向设计做矩阵乘法，算得快但卡在哪
     paper:
       title: Inverse-designed low-index-contrast structures on a silicon photonics platform for vector–matrix multiplication
@@ -95,7 +95,7 @@ topics:
 
   - topic_id: c2_06_silicon_opa_lidar
     pillar: 微纳光学、超构透镜与光计算芯片
-    status: v3_pilot_done
+    status: dispatched
     title: 把单孤子微腔光频梳和硅光相控阵接在一起，无机械转动的并行激光雷达怎么做
     paper:
       title: Single soliton microcomb combined with optical phased array for parallel FMCW LiDAR
@@ -110,7 +110,7 @@ topics:
   # ── 组 3｜量子光学与中性原子光镊 ───────────────────────────────────────────
   - topic_id: c2_07_caltech_6100_atoms
     pillar: 量子光学与中性原子光镊
-    status: v3_batch02_done
+    status: v3_packaged_ready
     title: 真空腔里同时抓住 6100 个中性原子、相干时间 12.6 秒，这篇《自然》论文背后卡在哪
     paper:
       title: A tweezer array with 6,100 highly coherent atomic qubits
@@ -137,7 +137,7 @@ topics:
 
   - topic_id: c2_09_optical_lattice_clock
     pillar: 量子光学与中性原子光镊
-    status: v3_batch02_done
+    status: v3_packaged_ready
     title: 系统不确定度做到 8.1 乘以 10 的负 19 次方，锶光晶格钟为什么连腔壁热辐射都要重算
     paper:
       title: Clock with 8×10^-19 Systematic Uncertainty
@@ -166,7 +166,7 @@ topics:
 
   - topic_id: c2_11_onchip_narrow_linewidth_laser
     pillar: 生物医学光学与激光前沿
-    status: v3_batch02_done
+    status: v3_packaged_ready
     title: 用一只硅芯片上的氮化硅微环，同时搞定窄线宽稳频和光隔离
     paper:
       title: Unified laser stabilization and isolation on a silicon chip
