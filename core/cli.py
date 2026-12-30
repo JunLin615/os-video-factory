@@ -52,6 +52,27 @@ def command(func):
     return app.command(name=func.__name__.removesuffix("_cmd").replace("_", "-"))(run)
 
 
+@app.command(
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+    add_help_option=False,
+)
+def distribute(ctx: typer.Context):
+    """用分发客户端选片或发送 ZIP，支持 --root、--plan、--allow-shared、--undistributed、--send。"""
+    import os
+    import sys
+
+    factory = Path(__file__).resolve().parents[1]
+    default = factory.parent / "opensci-delivery"
+    dispatcher = Path(os.environ.get("OPENSCI_DELIVERY_DIR") or default) / "dispatch.py"
+    if not dispatcher.is_file():
+        typer.echo("请在工厂同级克隆 opensci-delivery 或设置 OPENSCI_DELIVERY_DIR", err=True)
+        raise typer.Exit(1)
+    env = os.environ.copy()
+    env.setdefault("OPENSCI_FACTORY_DIR", str(factory))
+    result = subprocess.run([sys.executable, "-X", "utf8", str(dispatcher), *ctx.args], env=env)
+    raise typer.Exit(result.returncode)
+
+
 @command
 def doctor(strict: bool = False):
     """检查运行环境。密钥仅显示是否已设置，离线作业无需密钥。"""
