@@ -38,7 +38,7 @@ topics:
 
   - topic_id: c2_02_lensless_3d_imaging
     pillar: 高速光场调控与计算成像
-    status: ready_for_v3
+    status: v3_packaged_ready
     title: 去掉内窥镜前端的厚重镜组，靠一片扩散片和算法做单曝光三维成像
     paper:
       title: Single-shot 3D incoherent imaging with diffuser endoscopy
@@ -67,12 +67,12 @@ topics:
   # ── 组 2｜微纳光学、超构透镜与光计算芯片 ───────────────────────────────────
   - topic_id: c2_04_achromatic_metalens_aperture
     pillar: 微纳光学、超构透镜与光计算芯片
-    status: ready_for_v3
+    status: v3_packaged_ready
     title: 给超构透镜加一层阶梯色散补偿基底，高数值孔径下的宽带色差能压住多少
     paper:
-      title: Broadband achromatic metalens for high-resolution imaging
+      title: High-performance achromatic flat lens by multiplexing meta-atoms on a stepwise phase dispersion compensation layer
       journal: "Light: Science & Applications (2025)"
-      doi: 10.1038/s41377-025-01858-2
+      doi: 10.1038/s41377-024-01731-8
     physics_points:
       - 平面超构透镜想同时做到高数值孔径、大口径和宽波段消色差非常难，因为单靠纳米柱自身很难提供足够大的相位和群延迟色散补偿范围
       - 这篇 2025 年发表在《Light: Science & Applications》的论文在纳米结构下面加了一层分步相位色散补偿（SPDC）基底，分担了大部分宽带相位补偿压力
@@ -123,7 +123,7 @@ topics:
 
   - topic_id: c2_08_integrated_entangled_photons
     pillar: 量子光学与中性原子光镊
-    status: ready_for_v3
+    status: v3_packaged_ready
     title: 氮化硅本身没有二阶非线性，怎么在高 Q 微环里直接做出每秒 80 万对下转换光子
     paper:
       title: Down-converted photon pairs in a high-Q silicon nitride microresonator
@@ -152,7 +152,7 @@ topics:
   # ── 组 4｜生物医学光学与激光前沿 ───────────────────────────────────────────
   - topic_id: c2_10_nejm_prima_retinal_implant
     pillar: 生物医学光学与激光前沿
-    status: ready_for_v3
+    status: v3_packaged_ready
     title: 眼底放一块 30 微米厚的光伏微芯片，帮黄斑萎缩老人重新读出字母
     paper:
       title: Subretinal Photovoltaic Implant to Restore Vision in Geographic Atrophy Due to AMD
@@ -180,7 +180,7 @@ topics:
 
   - topic_id: c2_12_wafer_subwavelength_inspection
     pillar: 生物医学光学与激光前沿
-    status: ready_for_v3
+    status: v3_packaged_ready
     title: 晶圆上的缺陷比可见光波长小十几倍，多方位暗场散射怎么把它找出来
     paper:
       title: Azimuth-guided image fusion method for sub-λ/18 defect inspection using a laser scattering darkfield imaging system
