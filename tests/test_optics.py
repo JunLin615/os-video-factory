@@ -438,7 +438,7 @@ def test_focus_label_clearance():
 @pytest.mark.parametrize("platform,theme,bg,accent,fg", [
     ("douyin","dark","#0D1012","#5CF29B","#F7FAF8"),
     ("bilibili","dark","#0F1A28","#58B8FF","#EEF5FF"),
-    ("weixin_channels","light","#F4F5F0","#1B6B50","#18201C"),
+    ("weixin_channels","dark","#141817","#E2B05E","#F5F2EB"),
 ])
 def test_c5_platform_theme(platform,theme,bg,accent,fg,script,tmp_path,settings):
     script.persona_id = "c5_a"

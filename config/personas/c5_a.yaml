@@ -15,11 +15,11 @@ css:
   --font-family: '"Sarasa Gothic SC", "Microsoft YaHei", sans-serif'
   --card-style: scope
   --subtitle-style: step-marker
-platform_theme: {douyin: dark, bilibili: dark, weixin_channels: light}
+platform_theme: {douyin: dark, bilibili: dark, weixin_channels: dark}
 platform_css:
   douyin: {--background: "#0D1012", --accent: "#5CF29B", --foreground: "#F7FAF8"}
   bilibili: {--background: "#0F1A28", --accent: "#58B8FF", --foreground: "#EEF5FF"}
-  weixin_channels: {--background: "#F4F5F0", --accent: "#1B6B50", --foreground: "#18201C"}
+  weixin_channels: {--background: "#141817", --accent: "#E2B05E", --foreground: "#F5F2EB"}
 tts: {provider: dashscope_vc, voice: "env:C5_A_VOICE_ID"}
 bgm: 轻打击乐
 os_quota: {per: 10, mentions: 6}

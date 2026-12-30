@@ -2,15 +2,33 @@
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
+_DEV_ROOT = Path(r"D:\opensci\OS_dev") if os.name == "nt" else Path.home() / "opensci/OS_dev"
+
 
 def engine(name):
-    path = Path(os.environ[f"OS_{name.upper()}_BIN"])
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    return path
+    """Resolve an explicit override, then PATH, then local development checkouts."""
+    key = f"OS_{name.upper()}_BIN"
+    command = f"os-{name}"
+    if override := os.getenv(key):
+        path = Path(override).expanduser()
+        if not path.is_file():
+            raise FileNotFoundError(f"{key} points to a missing executable: {path}")
+        return path
+    if found := shutil.which(command):
+        return Path(found)
+    binary = f"Scripts/{command}.exe" if os.name == "nt" else f"bin/{command}"
+    branches = ("main", "dev", "publish-033") if name == "render" else ("main",)
+    candidates = [_DEV_ROOT / command / branch / ".venv" / binary for branch in branches]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError(
+        f"Cannot find {command} on PATH or in {', '.join(map(str, candidates))}. Set {key}."
+    )
 
 
 def trace(project, out):
@@ -60,20 +78,26 @@ def studio(scene, camera, timeline, out, size=(1080, 1080), spp=12):
 
 
 def project(cam, p, side=1080):
-    """Project a point using a square Studio orthographic camera."""
+    """Return integer (x, y) for a square side or a (width, height) viewport.
+
+    os-render Studio's orthographic span is vertical. Both axes use height/span
+    pixels per world unit. Keep the legacy overlay origin at (w/2, h/2) for
+    the target, with image y increasing downwards.
+    """
     import numpy as np
 
-    eye, target = np.array(cam["eye"]), np.array(cam["target"])
+    width, height = side if isinstance(side, tuple) else (side, side)
+    eye, target = np.array(cam["eye"], dtype=float), np.array(cam["target"])
     back = eye - target
     back = back / np.linalg.norm(back)
-    right = np.cross([0, 0, 1], back)
+    right = np.cross(cam.get("up", [0, 0, 1]), back)
     right /= np.linalg.norm(right)
     return tuple(
         np.rint(
-            side / 2
+            np.array([width, height]) / 2
             + np.array([right, -np.cross(back, right)])
             @ (np.array(p) - target)
-            * side
+            * height
             / cam["span"]
         ).astype(int)
     )

@@ -29,8 +29,19 @@ def residual(a, b, side=96):
     return best
 
 
-def audit(video, cuts, paper=(), threshold=0.008, hz=4):
-    """Reject a four-second inactive run within a shot, including its tail."""
+def audit(video, cuts, paper=(), threshold=0.008, hz=4, crop=None):
+    """Check each shot, excluding HUD and subtitles unless given a custom FFmpeg crop.
+
+    Evaluate the decoded frame dimensions in the filter itself, including autorotation.
+    Portrait and square frames retain the original c2 sampling window.
+    """
+    if crop is None:
+        crop = (
+            "crop='if(gt(iw,ih),iw*0.86,iw)':'if(gt(iw,ih),ih*0.66,ih*0.48)':"
+            "'if(gt(iw,ih),iw*0.07,0)':'if(gt(iw,ih),ih*0.14,ih*0.24)'"
+        )
+    elif not crop.startswith("crop="):
+        crop = "crop=" + crop
     raw = subprocess.check_output(
         [
             imageio_ffmpeg.get_ffmpeg_exe(),
@@ -39,7 +50,7 @@ def audit(video, cuts, paper=(), threshold=0.008, hz=4):
             "-i",
             str(video),
             "-vf",
-            f"fps={hz},crop=iw:ih*0.48:0:ih*0.24,scale=96:96",
+            f"fps={hz},{crop},scale=96:96",
             "-pix_fmt",
             "gray",
             "-f",
