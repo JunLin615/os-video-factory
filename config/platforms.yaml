@@ -11,6 +11,16 @@ douyin:
   variations: {scale: [1.0, 1.0], brightness: [0.0, 0.0], audio_gain_db: [-0.2, 0.2]}
   direction: 前三秒直接给结果或冲突，每五至八秒推进信息，避免寒暄、联系方式和外链
   rate_pct: 6
+  publishing:
+    title_required: false
+    title_max: 30
+    description_max: 1000
+    tags_min: 3
+    tags_max: 5
+    tag_max: 20
+    cover_aspect: "9:16"
+    cover_crop: "3:4"
+    style: 刷到视频的人还没看过前情。用片里看得见的变化说明测了什么，主页居中裁切后仍要看得清主体和字。
 bilibili:
   aspect: "16:9"
   width: 1920
@@ -23,6 +33,17 @@ bilibili:
   variations: {scale: [1.0, 1.0], brightness: [0.0, 0.0], audio_gain_db: [-0.1, 0.1]}
   direction: 前十五秒说明问题和验证方法，保留复现步骤、单位、失败条件和物理边界
   rate_pct: 0
+  publishing:
+    title_required: true
+    title_max: 80
+    category_required: true
+    chapters_allowed: true
+    description_max: 2000
+    tags_min: 3
+    tags_max: 10
+    tag_max: 20
+    cover_aspect: "16:9"
+    style: 方便搜资料和回看实验。标题建议 18–42 字，写清研究对象和方法。简介交代测量条件、对照和出处，按需列章节。
 weixin_channels:
   aspect: "9:16"
   width: 1080
@@ -35,3 +56,14 @@ weixin_channels:
   variations: {scale: [1.0, 1.0], brightness: [0.0, 0.0], audio_gain_db: [-0.15, 0.15]}
   direction: 前五秒点明工程问题，语态克制，交代良率、成本或研发价值，避免叫卖
   rate_pct: -7
+  publishing:
+    short_title_required: true
+    short_title_min: 6
+    short_title_max: 16
+    description_max: 1000
+    tags_min: 3
+    tags_max: 5
+    tag_max: 20
+    cover_aspect: "9:16"
+    cover_crop: "6:7"
+    style: 同行在群里常先看到转发卡片。短标题单独看也应知道在讲什么，描述说清结果在什么条件下适用。

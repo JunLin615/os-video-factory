@@ -49,3 +49,7 @@ description: IP2（光学前沿与论文快报，如 c2）专用内容产线 Ski
 从环境变量 OS_OPTICS_BIN、OS_MECH_BIN、OS_RENDER_BIN 定位三引擎。用 os-optics 追迹，os-mech 构建有支承的装配，os-render 的 studio / precision、CUDA 降噪与 timeline patch 驱动器件。光束按光程叠加细芯、外晕和脉冲，标明原理示意和实测的区别。旧稿可沿用原有播放器。
 
 用 core.assets.paper_pdf 裁取已发表 PDF 首页及核心原图，按句扫亮数字、放大局部并标注图号、期刊和年份。保留作者、授权与 DOI，片尾留两秒静音。用 core.quality_gate.motion.audit 复核实际 MP4 的主体区动态，逐拍检查物体运动、字幕和口播是否一致。论文证据镜头须单独核查标注位置。
+
+## 成片发布配套
+
+每条成片完成后，按[三平台发布规范](../publish-kit/SKILL.md)准备对应封面，同步生成 `publish_kit.json` 和 `发布文案_直接复制.txt`。对照原文填写 `doi` 和 `paper_title`，在简介、描述或置顶评论里自然交代期刊、发表年份和完整 DOI，方便读者查原文。按实际使用情况提及 OS，不强行插入推广。

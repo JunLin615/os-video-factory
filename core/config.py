@@ -6,7 +6,15 @@ from pathlib import Path
 from typing import Annotated, Literal, Self, get_args
 
 import yaml
-from pydantic import Field, HttpUrl, NonNegativeInt, PositiveFloat, PositiveInt, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    HttpUrl,
+    NonNegativeInt,
+    PositiveFloat,
+    PositiveInt,
+    model_validator,
+)
 
 from core.models import Category, Contract, Id, Platform, Ratio, Text
 from core.storage import project_root
@@ -92,6 +100,61 @@ class RenderOptions(Contract):
         return "--no-browser-gpu" if self.browser_gpu == "off" else "--browser-gpu"
 
 
+class PublishLimits(Contract):
+    """Upload fields. Editorial advice never changes the accepted length range."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+    title_required: bool = False
+    title_max: PositiveInt | None = None
+    short_title_required: bool = False
+    short_title_min: PositiveInt | None = None
+    short_title_max: PositiveInt | None = None
+    category_required: bool = False
+    chapters_allowed: bool = False
+    description_max: PositiveInt = 1000
+    tags_min: PositiveInt = 3
+    tags_max: PositiveInt = 5
+    tag_max: PositiveInt = 20
+    cover_aspect: Literal["9:16", "16:9"]
+    cover_crop: Literal["3:4", "6:7"] | None = None
+    style: Text | None = None
+
+    @model_validator(mode="after")
+    def ranges(self) -> Self:
+        if self.title_required and self.title_max is None:
+            raise ValueError("必填标题缺少字数上限")
+        low, high = self.short_title_min, self.short_title_max
+        if self.short_title_required and low is None:
+            raise ValueError("必填短标题缺少字数限制")
+        if (low is None) != (high is None):
+            raise ValueError("短标题须同时指定字数上下限")
+        if (low or 0) > (high or 0) or self.tags_min > self.tags_max:
+            raise ValueError("短标题或标签范围上下界反转")
+        return self
+
+
+# Standalone contracts must also work outside a checkout and with older profiles.
+PUBLISH_DEFAULTS: dict[Platform, PublishLimits] = {
+    "douyin": PublishLimits(title_max=30, cover_aspect="9:16", cover_crop="3:4"),
+    "bilibili": PublishLimits(
+        title_required=True,
+        title_max=80,
+        category_required=True,
+        chapters_allowed=True,
+        description_max=2000,
+        tags_max=10,
+        cover_aspect="16:9",
+    ),
+    "weixin_channels": PublishLimits(
+        short_title_required=True,
+        short_title_min=6,
+        short_title_max=16,
+        cover_aspect="9:16",
+        cover_crop="6:7",
+    ),
+}
+
+
 class PlatformProfile(Contract):
     aspect: Literal["9:16", "16:9"]
     width: PositiveInt
@@ -104,6 +167,7 @@ class PlatformProfile(Contract):
     variations: Variations
     direction: Text
     rate_pct: int = Field(ge=-30, le=30)
+    publishing: PublishLimits | None = None
 
     @model_validator(mode="after")
     def ranges(self) -> Self:
@@ -259,6 +323,9 @@ class Settings(Contract):
             expected = ("16:9", 1920, 1080) if name == "bilibili" else ("9:16", 1080, 1920)
             if (profile.aspect, profile.width, profile.height) != expected:
                 raise ValueError(f"{name} 画幅或分辨率错误")
+            limits = profile.publishing
+            if limits and limits.model_copy(update={"style": None}) != PUBLISH_DEFAULTS[name]:
+                raise ValueError(f"{name} 发布字段、字数或封面比例与平台硬限制不一致")
         m = self.platforms["douyin"].safe_margin
         if m.bottom < 0.20 or m.right < 0.15:
             raise ValueError("抖音 UI 安全区不足")

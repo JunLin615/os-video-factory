@@ -12,7 +12,14 @@ import typer
 from core.assets.playwright_capture import capture_web
 from core.audio import create_provider, enroll_voice
 from core.config import DEFAULT_VC_MODEL, PLATFORMS, load_settings
-from core.dispatch import package_manifest, read_batch, save_batch, score_48h
+from core.dispatch import (
+    bundle_publish_batch,
+    inspect_publish_kit,
+    package_manifest,
+    read_batch,
+    save_batch,
+    score_48h,
+)
 from core.llm_router import Router
 from core.llm_router.reservoir import reservoir_status
 from core.models import DispatchManifest, VideoScript, export_schemas
@@ -289,6 +296,57 @@ def package(path: Path):
     if read_model(path, DispatchManifest).persona_id not in load_settings(root).personas:
         raise ValueError("未知人设")
     emit({"package": package_manifest(path, root / "dist")})
+
+
+@command
+def check_publish_kit(
+    paths: list[Path],
+    extra_banned: Annotated[list[str] | None, typer.Option("--extra-banned")] = None,
+):
+    """逐条检查发布文案、出处与配套文件，输出 JSON 报告。"""
+    settings = load_settings()
+    results = []
+    for path in paths:
+        kit, issues = inspect_publish_kit(path, settings, extra_banned=extra_banned)
+        results.append(
+            {
+                "path": str(path),
+                "video_id": kit.video_id if kit else None,
+                "ok": not issues,
+                "issues": issues,
+            }
+        )
+    ok = all(row["ok"] for row in results)
+    emit({"ok": ok, "count": len(results), "results": results})
+    if not ok:
+        raise typer.Exit(1)
+
+
+@command
+def bundle_publish_kit(
+    paths: list[Path],
+    out_dir: Annotated[Path, typer.Option("--out", "--out-dir")],
+    zip_path: Annotated[Path | None, typer.Option("--zip", "--zip-path")] = None,
+    batch_title: Annotated[str, typer.Option("--title", "--batch-title")] = "发布配套包",
+    extra_banned: Annotated[list[str] | None, typer.Option("--extra-banned")] = None,
+):
+    """从文件或目录递归收集 publish_kit.json，按平台、主题生成发布包。"""
+    inputs = []
+    for path in paths:
+        files = sorted(path.rglob("publish_kit.json")) if path.is_dir() else [path]
+        if not files:
+            raise ValueError(f"目录中未找到 publish_kit.json {path}")
+        inputs.extend(file.resolve() for file in files)
+    emit(
+        bundle_publish_batch(
+            list(dict.fromkeys(inputs)),
+            out_dir,
+            settings=load_settings(),
+            zip_path=zip_path,
+            batch_title=batch_title,
+            extra_banned=extra_banned,
+        )
+    )
 
 
 @command

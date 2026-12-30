@@ -8,6 +8,14 @@ from tempfile import TemporaryDirectory
 from pydantic import TypeAdapter
 
 from core.config import Scoring
+from core.dispatch.publish_kit import (
+    ChapterMark as ChapterMark,
+    PublishKit as PublishKit,
+    bundle_publish_batch as bundle_publish_batch,
+    inspect_publish_kit as inspect_publish_kit,
+    render_copy_txt as render_copy_txt,
+    validate_publish_kit as validate_publish_kit,
+)
 from core.models import Decision, DispatchManifest, Metrics48hRecord
 from core.storage import ledger_lock, read_json, read_model, write_json
 
