@@ -22,15 +22,15 @@ description: IP5（实验台与器件选型，c5_a）v3 产线。用于三平台
 
 | 平台 | 成片 | 画面和讲法 |
 |---|---|---|
-| 抖音 `douyin` | 1080×1920，30fps，约 50–85 秒 | 深炭黑 `#0D1012`、荧光绿 `#5CF29B`。先给观众看故障现象，近景演示调节动作和读数变化。 |
-| B 站 `bilibili` | 1920×1080，30fps，约 2–4 分钟 | 深蓝灰 `#0F1A28`、工程蓝 `#58B8FF`。横向展开光路，右侧留测量曲线，讲清步骤、单位、误差和适用条件。 |
-| 视频号 `weixin_channels` | 1080×1920，30fps，约 60–100 秒 | 深石墨工业风 `#141817`、暖琥珀金 `#E2B05E`、暖白字 `#F5F2EB`。突出器件结构和采购验收时要核对的规格。 |
+| 抖音 `douyin` | 1080×1920，30fps，约 50–105 秒 | 深炭黑 `#0D1012`、荧光绿 `#5CF29B`。直接切入实验现象与器件差异，节奏紧致。 |
+| B 站 `bilibili` | 1920×1080，30fps，约 2–4 分钟 | 深蓝灰 `#0F1A28`、工程蓝 `#58B8FF`。横屏按内容自由构图，把步骤、物理原因、具体数值、误差和适用条件讲透。 |
+| 视频号 `weixin_channels` | 1080×1920，30fps，约 60–110 秒 | 深石墨工业风 `#141817`、暖琥珀金 `#E2B05E`、暖白字 `#F5F2EB`。突出器件结构、长期稳定性与采购验收核对点。 |
 
 ## 三、先定音频，再按词切拍
 
 1. **分工隔离**。主协调者遵循 [human-narration](../human-narration/SKILL.md)，按真人聊天模式定稿，保留自然助词，核实螺纹、希腊字母、小数和百分数的读法。整篇或长段连贯合成，优先保留百炼原生逐字时间戳，缺失时按停顿谷对齐。禁止逐拍调用 TTS。Codex / 渲染智能体只接收定稿音频和时间轴做 3D 渲染、字幕排布和剪辑，严禁擅自撰写或改写口播。发现问题交回主协调者，换音频后重排时间轴。
 2. **黄金 2 秒 / 5 秒**。0–2 秒直接点出实验场景和核心器件或技术，首帧展示主体，不卖关子、不藏主题。2–5 秒给出真实物理现象或直接反差，让观众看到调节前后的光斑、偏振或仪表读数。
-3. **前 10 秒至少切 3 拍，每拍 2.5–3.8 秒**。首拍就让器件动作或读数发生变化，避免静止全景。可按 0、3.0、6.3、9.8 秒附近的词起点依次展示故障、调节、测量反馈。全片约 **3–5 秒一拍**，长句和连续实验可跨拍。
+3. **前 10 秒保持紧凑推进（至少切 3 拍）**。首拍就让器件动作、光路或读数进入状态，避免静止全景空拖。全片约 **3–5 秒一拍**，长句和连续物理过程可跨拍延续，不硬卡固定秒数模板。
 4. 统一用 [core.render.director.build_captions](../../core/render/director.py) 断字幕。切拍 `starts` 和字幕 `captions` 独立编排，均为从 0 开始严格递增的词序号。每帧用 `director.at(t)` 取起始词序号、拍内进度和字幕。
 5. 仅在确实使用光学追迹的 **1–2 个核心拍**淡字标注“使用 os-optics 绘制”。不全程挂标，不在口播末尾硬插介绍。音频结束时 `at(t)` 返回 `None`，收住最后一个实验画面，**无 DOI 尾帧**。画面和复用音频都显式传 `tail=0.6`，防止回到默认两秒。
 
@@ -45,13 +45,17 @@ director.encode(frame, picture, size=(profile.width, profile.height), fps=30, ta
 director.mux(picture, final, tail=0.6, target_lufs=profile.lufs)
 ```
 
-## 四、三引擎与实验台证据
+## 四、三引擎与自由视觉编排（只防偷懒，不限制发挥）
 
-- [os_studio](../../core/assets/os_studio.py) 的 `engine("optics" | "mech" | "render")` 先查对应 `OS_*_BIN`，再查 PATH 和开发仓库。每题每平台使用独立工作目录。先以 `trace(project, out)` 运行 **os-optics**，在装有 `os_render` 的解释器中用 `os_render.optics.adapt` 取得场景。记录光源、波长、偏振、入射角和对照条件。分清实测、规格书、模型计算和教学示意，不能从光束亮度倒推功率。
-- 用 [core.assets.c5_bench](../../core/assets/c5_bench.py) 调 **os-mech**。每个生成器返回 Studio 对象列表，用 `objects.extend(...)` 叠加，按实例给唯一 `name`。尺寸用 mm，台面为 Z=0，光轴沿 +X。用 `breadboard_tile` 重复铺 25 mm 孔距的 M6 瓦片，配 `post_stack`（`alloy="steel"` 或 `"aluminum"`）、`lens_cell` 和 `beam_dump`。用 `waveplate_mount` 的 `bond="single"/"air"/"cemented"` 比较单片、空气隙和胶合，`section=True` 显示剖面。示意间隙经过放大，螺纹省略，实际选型以图纸为准。
-- `style={"body": metal(...), "trim": metal(...)}` 可覆盖金属材质，透射件用 `glass`。每个部件建模一次，用 `pose`、`axis_x` 的浮点矩阵和 timeline 的 `patch` 驱动刚体，角度用弧度。用 **os-render Studio** 的 `studio(scene, camera, timeline, out, size=...)` 渲染，按实际底片尺寸 `project(cam, point, (w, h))` 对齐光束和标注，正交 `span` 对应画面高度。源素材短边至少 720 像素，优先 1080 像素。横竖版分别构图，核对入射、折转和出射都在画内。
-- 规格和仪器面板用 Pillow 超采样绘制。把同一拍的进度传给动作和面板，随口播核对数值、单位与来源。`spec_card(headers, rows, progress, key_cell=(行, 列))` 按行扫过，行列从零计且不含表头。`polar_ellipse(progress, phase_deg, temperature_c)` 按等振幅模型绘制，温度和相位由题目模型提供。`meter_readout(samples, progress, duration_s=..., unit="mW")` 输入等时间隔采样，漏光百分数用 `unit="%"`。读数与游标共用插值。不得把示意曲线写成实测记录。
-- 禁止用静态图慢放大凑时长。刚体、指针和光斑轨迹保留浮点坐标，采用超采样或亚像素图层合成，避免逐帧取整慢爬。面板只承担证据和读数，器件与光路过程用三维实拍或渲染呈现。
+- **一次高质量到位，严禁为省时间/算力偷工减料**：不设 3D、2D 物理仿真、曲线或规格卡的画面占比配额，也不限定固定单栏或双栏版式。每一拍采用全画幅 3D Studio、全画幅物理场/波形/力学仿真、分屏对照还是规格/仪器特写，完全由施工智能体围绕“让光学同行一眼看懂、愿意看完”自行编排。唯一硬件保护是 8 GB 显存下 `os-render` CUDA 作业串行运行，避免并发抢卡。
+- **反素材循环与反倒带硬底线（只防观感偷懒）**：
+  - **严格限制单一素材复用**：同一段 3D Studio 动作序列在抖音/视频号中最多出现 **2–3 次**，在 B 站长片中最多出现 **3–4 次**；严禁相邻或隔拍在两段 3D 素材之间反复交替重播；
+  - **禁止原地重置与倒带重播**：同一个器件动作（如拆解、旋转、平移）跨拍延续时，必须接着上一拍结束的姿态进度继续往前演进，严禁切拍后把进度清零回 `0 → 1` 重新拆一遍，更严禁 `0 → 1 → 0 → 1` 来回倒带凑动态；
+  - **禁止静态图慢放大凑时长与整数像素阶梯跳动**：刚体、指针和光斑轨迹必须保留浮点坐标，采用超采样或亚像素图层合成。
+- **工具箱按需调用**：
+  - [os_studio](../../core/assets/os_studio.py) 的 `engine("optics" | "mech" | "render")` 先查 `OS_*_BIN`，再查 PATH 和开发仓库。先以 `trace(project, out)` 运行 **os-optics**，按需用 `os_render.optics.adapt` 接入场景；分清实测、规格书、模型计算和教学示意，不能从光束亮度倒推功率。
+  - [core.assets.c5_bench](../../core/assets/c5_bench.py) 是可选的公共光机件与面板工具箱（`breadboard_tile`、`post_stack`、`lens_cell`、`waveplate_mount`、`beam_dump`、`spec_card`、`polar_ellipse`、`meter_readout` 等），可直接使用，也可按选题自由扩展新光机装配、新机位或全屏物理场动画，不必强行把每拍塞进固定小框。
+  - 源素材短边至少 720 像素，优先 1080 像素。横竖版分别构图，核对入射、折转和出射都在画内；按实际底片尺寸用 `project(cam, point, (w, h))` 对齐发光光束与标注。
 
 ## 五、终验、封面与分发
 
@@ -63,7 +67,7 @@ director.mux(picture, final, tail=0.6, target_lufs=profile.lufs)
 2. `sync.json` 保存 `verify_audio_sync(final, director.audio)` 的完整结果。用 5 ms RMS 包络互相关比对成片和原始定稿音频。公共函数允许 ±15 ms，**C5 终验须同时满足 `passed` 为真、相关系数 ≥ 0.98、`offset_ms == 0`**。有偏移先查混音、时间戳和补静音环节。
 3. `storyboard.jpg` 用 `build_storyboard(final, director.cuts, Path(final).with_name("storyboard.jpg"))` 生成。核对返回的 `frames` 等于 `len(director.cuts) - 1`，按拍号和中点时间逐格看构图、遮挡、字幕和读数，再回放检查动作与口播同步。
 4. `verified.json` 记录实测分辨率、帧率、帧数、时长、响度、峰值、0.6 秒静音尾段、总拍数、动态通过数与音频偏移。
-5. `acceptance.json` 逐项记录开场、节奏、全拍复核、字幕、物理证据、同步、尾段、封面和发布字段的验收结果，附问题拍号及最终结论。保留五份文件供内部追溯。
+5. `acceptance.json` 逐项记录开场、节奏、全拍复核、**素材复用统计（`max_3d_reuse`、`adjacent_alternations`、`unique_visual_modes`）**、字幕、物理证据、同步、尾段、封面和发布字段的验收结果，附问题拍号及最终结论。保留五份文件供内部追溯。
 
 ### 封面独立构图
 
