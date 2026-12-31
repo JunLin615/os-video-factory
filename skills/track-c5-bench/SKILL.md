@@ -80,16 +80,15 @@ director.mux(picture, final, tail=0.6, target_lufs=profile.lufs)
 - 视频号短标题单行 6–16 字。保留 9:16 主封面，另做 6:7 的 `cover_6x7.png`（1080×1260）。按转发卡片重新安排视角、留白和字号。两平台的副封面都必须独立构图排版，分别登记到 `alt_cover_files`，禁止直接硬裁或拉伸 9:16 主图。
 - B 站 16:9 封面将 3D 主体的背景边缘用渐变蒙版羽化，平滑过渡到深色底板，保持器件轮廓清楚。缩到列表大小检查，读数避开右下角时长。标题和分区必填，章节时间核对最终成片。
 
-### 发布包与分发
+### 校验与按日包打包
 
-逐条检查后再打包。输入目录与输出目录分开，`dispatch_ready` 使用新目录或空目录。
+单题或批量生产阶段**只落盘到 `ready/` 并做 `osvf check-publish-kit` 校验**，不在审片和确定分发范围前提前生成每题 `dispatch_ready/` 或临时 ZIP（避免重复成片占满磁盘）。
 
 ```sh
-osvf check-publish-kit ready/clip/publish_kit.json
-osvf bundle-publish-kit ready --out dispatch_ready
+osvf check-publish-kit ready/douyin/publish_kit.json ready/bilibili/publish_kit.json ready/weixin_channels/publish_kit.json
 ```
 
-从 `dispatch_ready/00_总发布清单.md` 逐条核对视频 ID、平台、成片、主副封面和可复制文案。收到分发指令后，对接 `opensci-distribute`，按指定名单和顺序预览，每人打一个阶段 ZIP。上传后核验回执、文件清单和下载响应，逐人交付 opensci-lab.com 国内直链、保留前导零的 6 位提取码和到期时间。只要求本地打包时不上传。
+审片通过、确定待发题目后，统一按**日包格式**对接 `opensci-distribute`（`osvf distribute --plan <plan.json>`，内层数组按一天一题多平台顺序排成 `01`、`02`……，不按平台拆分）。仅需本地打总包时不加 `--send`（加 `--out <目录>`）；收到明确上传分发指令后再加 `--send` 上传至 opensci-lab.com 并核验回执、国内直链、保留前导零的 6 位提取码和到期时间。
 
 ## 六、第 11–20 题分阶段验收
 
