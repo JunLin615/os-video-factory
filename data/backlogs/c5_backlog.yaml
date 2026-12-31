@@ -232,7 +232,7 @@ topics:
 
   # ── 类 3｜光机结构与台面安装 ─────────────────────────────────────────────
   - topic_id: c5_12_steel_vs_aluminum_post
-    status: v3_remake_pending
+    status: v3_stage2_done
     pillar: 光机结构与台面安装
     title: 不锈钢支杆和铝合金支杆：长光路实验为什么一般选不锈钢
     depth: intermediate
@@ -249,7 +249,7 @@ topics:
       scene: explode 支杆局部 focus_box + 钢与铝热膨胀、刚度参数对照
 
   - topic_id: c5_13_mount_lock_screw_shift
-    status: v3_remake_pending
+    status: v3_stage2_done
     pillar: 光机结构与台面安装
     title: 镜架调好后一拧锁定螺钉光斑就偏，该怎么选和怎么锁
     depth: intermediate
@@ -266,7 +266,7 @@ topics:
       scene: mirror 细牙旋钮与锁紧螺母局部 focus_box 放大
 
   - topic_id: c5_14_cage_vs_post_bench
-    status: v3_remake_pending
+    status: v3_stage2_done
     pillar: 光机结构与台面安装
     title: 30mm 笼式系统和传统立柱，各适合搭哪类光路
     depth: intermediate
