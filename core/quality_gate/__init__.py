@@ -199,3 +199,12 @@ def validate_archive(root: Path, settings: Settings, topics: dict) -> int:
                 raise ValueError(f"{record.script_id} {result.issues}")
             recent.append(record)
     return len(records)
+
+
+# Narration reuses the language checks and fingerprints defined above.
+from core.quality_gate.narration import (  # noqa: E402
+    NarrationMetrics as NarrationMetrics,
+    NarrationReport as NarrationReport,
+    check_narration_batch as check_narration_batch,
+    check_narration_naturalness as check_narration_naturalness,
+)

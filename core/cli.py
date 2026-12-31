@@ -24,7 +24,7 @@ from core.llm_router import Router
 from core.llm_router.reservoir import reservoir_status
 from core.models import DispatchManifest, VideoScript, export_schemas
 from core.quality_gate import check_script as check_sample
-from core.quality_gate import inspect_script, validate_archive
+from core.quality_gate import check_narration_batch, inspect_script, validate_archive
 from core.quality_gate.authoring import generate_script
 from core.quality_gate.topics import check_facts, claim_topic, load_topics
 from core.config import RenderOptions
@@ -179,6 +179,29 @@ def check_script(path: Path, archive: bool = False):
     )
     emit(result.to_dict())
     if not result.passed:
+        raise typer.Exit(1)
+
+
+@app.command("check-narration")
+def check_narration(
+    paths: list[Path], persona: str | None = None, step1_dir: Path | None = None
+):
+    """检查口播稿自然度和批内重复。目录扫描 *.txt，可指定初稿目录核对两步写稿。"""
+    files = []
+    try:
+        for path in paths:
+            drafts = sorted(path.glob("*.txt")) if path.is_dir() else [path]
+            if not drafts:
+                raise ValueError(f"目录中未找到 *.txt 口播稿 {path}")
+            files.extend(drafts)
+        report = check_narration_batch(
+            list(dict.fromkeys(files)), load_settings(), persona_id=persona, step1_dir=step1_dir
+        )
+    except (OSError, ValueError) as exc:
+        emit({"ok": False, "error": str(exc)})
+        raise typer.Exit(1) from None
+    emit(report)
+    if not report["ok"]:
         raise typer.Exit(1)
 
 

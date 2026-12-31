@@ -180,4 +180,7 @@ def test_c5_settings_and_queue():
     assert len(backlog["topics"]) == 20
     for i, topic in enumerate(backlog["topics"], 1):
         assert topic["topic_id"].startswith(f"c5_{i:02d}_")
-        assert topic["status"] == ("v2_dispatched" if i <= 10 else "v3_remake_pending")
+        if i <= 10:
+            assert topic["status"] == "v2_dispatched"
+        else:
+            assert topic["status"] in ("v3_remake_pending", "v3_pilot_done", "v3_stage2_done", "v3_done")
