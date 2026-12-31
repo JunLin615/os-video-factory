@@ -214,7 +214,7 @@ topics:
       scene: 平行光正入射、倾斜入射与聚焦光入射三种状态对比
 
   - topic_id: c5_11_waveplate_zero_vs_multi_order
-    status: v3_remake_pending
+    status: v3_pilot_done
     pillar: 光学元件选型
     title: 零级波片比多级波片贵一倍，到底什么实验必须买零级
     depth: deep
