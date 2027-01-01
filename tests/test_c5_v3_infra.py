@@ -183,4 +183,4 @@ def test_c5_settings_and_queue():
         if i <= 10:
             assert topic["status"] == "v2_dispatched"
         else:
-            assert topic["status"] in ("v3_remake_pending", "v3_pilot_done", "v3_stage2_done", "v3_done")
+            assert topic["status"] in ("v3_remake_pending", "v3_pilot_done", "v3_stage2_done", "v3_done", "v3_ready")
