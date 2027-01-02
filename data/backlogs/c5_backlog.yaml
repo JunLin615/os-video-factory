@@ -284,7 +284,7 @@ topics:
       scene: mount 面包板装配图 + 同轴模块对照
 
   - topic_id: c5_15_retaining_ring_stress
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 光机结构与台面安装
     title: 反射镜或波片的压圈拧太紧，为什么会把面形和偏振搞坏
     depth: deep
@@ -302,7 +302,7 @@ topics:
 
   # ── 类 4｜激光功率测量与安全 ─────────────────────────────────────────────
   - topic_id: c5_16_power_meter_head_selection
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 激光功率测量与安全
     title: 功率计的光电二极管探头和热电堆探头，怎么选才不会测不准或烧探头
     depth: deep
@@ -319,7 +319,7 @@ topics:
       scene: 激光束配合衰减片进不同探头 + 量程与波长响应对比图
 
   - topic_id: c5_17_camera_beam_profiler_nd
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 激光功率测量与安全
     title: 用工业相机测激光光斑，衰减片怎么放、像素过饱和为什么测不准
     depth: deep
@@ -337,7 +337,7 @@ topics:
       scene: 楔形玻璃取样光路 + 正常高斯光斑与饱和平顶轮廓对比
 
   - topic_id: c5_18_lidt_cw_vs_pulsed
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 激光功率测量与安全
     title: 同样 1W 平均功率，连续光没事，飞秒脉冲为什么一下就把镜片打坏
     depth: deep
@@ -356,7 +356,7 @@ topics:
 
   # ── 类 5｜实验台规划与采购 ───────────────────────────────────────────────
   - topic_id: c5_19_optomech_budget_80pct
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 实验台规划与采购
     title: 搭一套光学实验台，为什么很大一部分预算都花在了光机件上
     depth: intermediate
@@ -373,7 +373,7 @@ topics:
       scene: bare（357 元件纯光机骨架）与 atom（含光路全景）同一机位对照 + explode 拆解
 
   - topic_id: c5_20_breadboard_interference_check
-    status: v3_remake_pending
+    status: v3_ready
     pillar: 实验台规划与采购
     title: 下单前核对这 3 项台面尺寸，少走大部分装配返工
     depth: intermediate
